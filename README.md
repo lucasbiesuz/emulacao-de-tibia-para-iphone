@@ -19,16 +19,16 @@ Nome, arte, mapa, criaturas e textos são próprios. É um jogo independente, se
 
 | Região | Nível | Criaturas |
 |---|---|---|
-| Campos de Pedralva | 1 a 3 | Lobos |
-| Covas dos Goblins | 3 a 6 | Goblins |
-| Selva de Cajumar | 6 a 9 | Serpentes |
-| Serra dos Orcs | 9 a 13 | Orcs e xamãs |
-| Bosque dos Elfos | 12 a 16 | Elfos |
-| Charneca dos Mortos | 15 a 19 | Esqueletos e espectros |
-| Deserto de Solarque | 18 a 23 | Escorpiões e múmias |
-| Picos Gelados | 22 a 27 | Lobos brancos e gigantes |
-| Ninho dos Dragões | 28 a 34 | Dragões e um ancião |
-| Fenda Rubra | 34 a 42 | Diabretes, demônios e um ancião |
+| Campos de Pedralva | 1 a 3 | Lobos, javalis e vespas-gigantes |
+| Covas dos Goblins | 3 a 6 | Goblins, fundeiros e ratazanas |
+| Selva de Cajumar | 6 a 9 | Serpentes, aranhas e bocas-verdes |
+| Serra dos Orcs | 9 a 13 | Orcs, xamãs e ursos |
+| Bosque dos Elfos | 12 a 16 | Elfos, entes e fogos-fátuos |
+| Charneca dos Mortos | 15 a 19 | Esqueletos, carniçais e espectros |
+| Deserto de Solarque | 18 a 23 | Escorpiões, gênios de areia e múmias |
+| Picos Gelados | 22 a 27 | Lobos brancos, harpias e gigantes |
+| Ninho dos Dragões | 28 a 34 | Dragões, salamandras, guarda-ovos e um ancião |
+| Fenda Rubra | 34 a 42 | Diabretes, cães de brasa, demônios e um ancião |
 
 Quatro estradas cruzam o mar. Depois delas o terreno é gerado conforme você anda, com 9 biomas, nomes próprios, baús, anciões e marcos de viagem; o nível sobe 1 a cada 9 casas. O limite técnico é de 32.000 casas para cada lado (cerca de 4 bilhões de casas). Depois das 10 missões principais, os contratos são gerados sem fim.
 
@@ -40,10 +40,16 @@ Entre um capítulo e outro, os guias fazem **pedidos das cidades**: caçadas sem
 
 - **Manchas de tinta:** a cada 14 a 22 minutos uma mancha se abre numa região do seu nível. São três ondas, a última com O Borrão, e os bots correm para ajudar.
 - **Campeões:** 4% das criaturas nascem velozes, de pedra ou sedentas, com recompensa maior.
-- **Bestiário e relíquias:** três marcos de vitórias por criatura e 15 relíquias raras, duas em uso por vez.
+- **Bestiário e relíquias:** três marcos de vitórias por criatura e 30 relíquias raras, duas em uso por vez.
 - **Obras das cidades:** bots e pessoa doam o material que sobra no mercado; cada obra pronta dá 1% mais moedas, até 15%.
 - **Descanso:** o tempo com o jogo fechado rende experiência extra nas vitórias seguintes.
-- **Jogar só:** 25% menos dano sem grupo, e estradas onde nenhuma criatura ataca primeiro.
+- **Jogar só:** 35% menos dano sem grupo, e estradas onde nenhuma criatura ataca primeiro.
+- **Ataques próprios:** 12 das 30 criaturas envenenam, queimam, prendem, correm, empurram, tiram mana, curam as outras ou estouram.
+- **Equipamento em 5 partes:** arma com 3 estilos por classe, peito, cabeça, botas e escudo ou amuleto, sem nível máximo.
+- **Poções e comidas:** 12 no total, com um elixir e uma comida ativos por vez.
+- **Perícias:** Arma, Habilidade e Guarda sobem pelo uso, sem limite.
+- **Mente dos bots:** no ranking ou no grupo, *Ver* mostra o que cada bot faz, quer comprar e quanto acha que cada material vale.
+- **Escudo de mana:** 45% do dano no Mago sai da mana.
 - **Som** gerado na hora, que se desliga na bolsa.
 
 Há 16 títulos para conquistar, aparência e nome editáveis e a **Provação**, um modo mais difícil: criaturas batem 40% mais forte, experiência e moedas rendem 30% a mais, e cair custa 20% das moedas e, no máximo uma vez a cada 10 minutos, 5% do nível.

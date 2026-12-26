@@ -1,10 +1,10 @@
 'use strict';
 // Simulação em tempo real. Perto da pessoa os bots lutam de verdade; longe, andam pelo mapa e caçam por cálculo.
-const fresh=()=>({x:0,y:0,cls:null,lv:1,xp:0,g:20,w:0,a:0,tea:3,hp:75,mp:36,q:0,qn:0,on:false,kills:0,deaths:0,inv:GOODS.map(()=>0),seen:[],ways:[],open:[],party:[],home:[0,0],far:0,pages:[],bosses:[],won:[],hard:false,nm:'',ti:-1,hat:0,sk:0,pd:0,pe:null,bk:{},rl:[],eq:[],ev:0,rest:0});
+const fresh=()=>({x:0,y:0,cls:null,lv:1,xp:0,g:20,w:0,a:0,tea:3,hp:75,mp:36,q:0,qn:0,on:false,kills:0,deaths:0,inv:GOODS.map(()=>0),seen:[],ways:[],open:[],party:[],home:[0,0],far:0,pages:[],bosses:[],won:[],hard:false,nm:'',ti:-1,hat:0,sk:0,pd:0,pe:null,bk:{},rl:[],eq:[],ev:0,rest:0,ws:0,hd:0,bt:0,sl:0,po:{},bf:{},pr:{}});
 let mobs=[],fx=[],target=null,chase=false,path=[],goal=null,field=new Map(),cd=[0,0,0,0],hurt=-9999,keys={},place0='',dead=0,paused=false;
 let say=()=>{},onTalk=()=>{},onRead=()=>{},onSave=()=>{},sfx=()=>{};
 const still=e=>Object.assign(e,{ox:e.x,oy:e.y,t:1,dur:1,f:e.f||1});
-const near=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y));
+const near=(a,b)=>{let x=a.x-b.x,y=a.y-b.y;if(x<0)x=-x;if(y<0)y=-y;return x>y?x:y};
 const pop=(e,t,col)=>{if(near(e,P)<12)fx.push({x:e.x,y:e.y,s:t,col,b:now,d:900})};
 const ring=(e,col,r=2.6)=>{if(near(e,P)<14)fx.push({ring:1,x:e.x,y:e.y,r,b:now,d:650,col})},shot=(a,b,col)=>{if(near(a,P)<14)fx.push({shot:1,x:a.x,y:a.y,x2:b.x,y2:b.y,b:now,d:190,col})};
 const SHOT=['#fff','#ff8b3d','#efe3c4','#ffe680'];
@@ -36,19 +36,19 @@ function beside(b){const l=D4.map(([a,c])=>[P.x+a*2,P.y+c*2]).concat(D4.map(([a,
 function heal(who,to,f){const v=Math.round(mhp(to)*f);to.hp=Math.min(mhp(to),to.hp+v);pop(to,'+'+v,'#8ff0a0');if(who!=to)shot(who,to,'#ffe680')}
 // ---------- Dano ----------
 function wound(m,d,b){m.hp-=d;m.dp+=d;m.hit=now;pop(m,d,b?'#cfe8ff':'#fff0dc');if(m.hp<=0)fall(m)}
-function hitMob(m,mul=1){if(m.dead)return;m.angry=now;const f=m.foe;if(!(f&&inParty(f)&&f.cls==0&&P.cls!=0))m.foe=null;let k=mul*(1+.04*bst(m.k));if(rel('escorpiao')&&m.hp<m.m.hp*.3)k*=1.2;const c=(rel('lobo')?.06:0)+(rel('dragao')?.1:0);if(c&&Math.random()<c){k*=2;pop(m,'Dobrado!','#ffd23f')}
+function hitMob(m,mul=1){if(m.dead)return;m.angry=now;const f=m.foe;if(!(f&&inParty(f)&&f.cls==0&&P.cls!=0))m.foe=null;let k=mul*(1+.04*bst(m.k));if(rel('escorpiao')&&m.hp<m.m.hp*.3)k*=1.2;if(rel('urso')&&m.hp>=m.m.hp)k*=1.4;if(rel('aranha')&&Math.random()<.08)m.cold=now+2500;const c=(rel('lobo')?.06:0)+(rel('dragao')?.1:0);if(c&&Math.random()<c){k*=2;pop(m,'Dobrado!','#ffd23f')}
  const d=roll(atkOf(P),k,m.m.def);if(rel('demonio'))P.hp=Math.min(mhp(P),P.hp+d*.03);sfx('hit');wound(m,d)}
 const strikeMob=hitMob;
 const aoe=(x,y,r,fn)=>mobs.filter(m=>!m.dead&&Math.max(Math.abs(m.x-x),Math.abs(m.y-y))<=r).forEach(fn);
 // Quem causou 35% do dano ou mais (pessoa e grupo) fica com o saque; senão é do bot.
 function fall(m,bot){if(m.dead)return;m.dead=now;if(mobAt(m.x,m.y)==m)occ.delete(key(m.x,m.y));if(target==m)target=null;if(m.ink)inkFall(bot&&m.dp<m.m.hp*.35);if(bot&&m.dp<m.m.hp*.35){if(botGain(bot,m.m))levelUp(bot);return}
- const H=P.hard?1.3:1,g=Math.round(rnd(...m.m.g)*H*workGold()*(rel('goblin')?1.15:1));P.g+=g;P.kills++;tally(m);if(m.pg!=null&&!P.bosses.includes(m.pg)){P.bosses.push(m.pg);say('Guardião vencido: '+m.m.n,4000)}pop(m,'+'+g,'#ffd23f');for(const b of team())if(botGain(b,m.m))levelUp(b);
+ const H=P.hard?1.3:1,g=Math.round(rnd(...m.m.g)*H*workGold()*(rel('goblin')?1.15:1)*(fed('to')?1.1:1));if(rel('planta')&&!dead)P.hp=Math.min(mhp(P),P.hp+mhp(P)*.03);if(m.m.tr=='estoura'&&near(m,P)<=1){ring(m,'#a6d64f',1.6);hurtMe(m.m.atk*.6-defOf(P)*.5)}P.g+=g;P.kills++;tally(m);if(m.pg!=null&&!P.bosses.includes(m.pg)){P.bosses.push(m.pg);say('Guardião vencido: '+m.m.n,4000)}pop(m,'+'+g,'#ffd23f');for(const b of team())if(botGain(b,m.m))levelUp(b);
  const q=questOf(P.q);if(P.on&&q.k==m.k&&m.m.lv>=(q.min||0)&&P.qn<q.q&&++P.qn==q.q)say('Missão pronta! Fale com o guia de qualquer cidade.',4000);
  const e=P.pe;if(e&&e.k==m.k&&e.n<e.q&&++e.n==e.q)say('Pedido atendido! Conte a um guia.',4000);
- if(Math.random()<m.m.drop){const n=m.m.boss?15:1;P.inv[m.m.m]+=n;say('+'+n+' '+GOODS[m.m.m].n,1400)}let x=Math.max(1,Math.round(m.m.xp*H*clamp(1-(P.lv-m.m.lv-6)*.08,.1,1)));if(P.rest>0){const r=Math.min(P.rest,x*.5);P.rest-=r;x+=Math.round(r)}gain(x)}// criatura fraca demais ensina pouco
+ if(Math.random()<m.m.drop*(rel('carnical')?1.12:1)){const n=m.m.boss?15:1;P.inv[m.m.m]+=n;say('+'+n+' '+GOODS[m.m.m].n,1400)}let x=Math.max(1,Math.round(m.m.xp*H*clamp(1-(P.lv-m.m.lv-6)*.08,.1,1)));if(P.rest>0){const r=Math.min(P.rest,x*.5);P.rest-=r;x+=Math.round(r)}gain(x)}// criatura fraca demais ensina pouco
 // Bestiário e relíquias
 function tally(m){const k=m.k,n=P.bk[k]=(P.bk[k]||0)+1;if(BEST.includes(n)){sfx('page');say(`Bestiário: ${n} vitórias sobre ${MOB[k].n}. Você fere mais 4%.`,4000)}
- if(m.m.ch){sfx('coin');say('Campeão vencido: '+m.m.n,3000)}if(!P.rl.includes(k)&&Math.random()<(m.m.boss?.12:m.m.ch?.012:.0004))relic(k)}
+ if(m.m.ch){sfx('coin');say('Campeão vencido: '+m.m.n,3000)}if(!P.rl.includes(k)&&Math.random()<(m.m.boss?.03:m.m.ch?.003:.0001))relic(k)}
 function relic(k){P.rl.push(k);if(P.eq.length<2)P.eq.push(k);sfx('relic');ring(P,'#ffd23f',5);say('Relíquia encontrada: '+RELIC[k][0]+'!',5000)}
 // Descanso: o tempo com o jogo fechado vira um bônus de 50% nas próximas vitórias (enche em 8 h, até 20% do nível)
 function rested(min){const c=need(P.lv)*.2;P.rest=Math.max(P.rest,Math.min(c,P.rest+c*min/480))}
@@ -56,24 +56,36 @@ function levelUp(b){ring(b,'#4fd0d8');b.say='Nível '+b.lv+'!';b.sayT=now+2500}
 function gain(x){P.xp+=x;while(P.xp>=need(P.lv)){P.xp-=need(P.lv);P.lv++;P.hp=mhp(P);P.mp=mmp(P);ring(P,'#ffd23f');sfx('level');say('Nível '+P.lv+(P.lv==3?'! Você aprendeu '+cl(P).b.n:'!'),3000)}}
 let hardT=0;// na Provação, a experiência só é cobrada uma vez a cada 10 minutos
 // Sem grupo você recebe 25% menos dano: jogar só continua mais difícil, mas não é castigo.
-const SOLO=.75;
-function hitMe(m){if(dead)return;if(rel('espectro')&&Math.random()<.07)return pop(P,'Escapou','#cfe8ff');const d=Math.max(1,Math.round((m.m.atk*rnd(.7,1.15)*(P.hard?1.4:1)-defOf(P))*(P.party.length?1:SOLO)));if(m.m.ch?.vamp)m.hp=Math.min(m.m.hp,m.hp+d*m.m.ch.vamp);if(rel('alvo')&&Math.random()<.15)m.cold=now+3000;sfx('hurt');P.hp-=d;P.hit=hurt=now;pop(P,d,'#ff8d80');if(m.m.rg>1&&near(m,P)>1)shot(m,P,'#ff9c6b');
- if(P.hp<=0){P.hp=0;dead=now;P.deaths++;const l=Math.round(P.g*(P.hard?.2:.1));P.g-=l;W.sunk+=l;if(P.hard&&now>hardT){hardT=now+6e5;P.xp=Math.max(0,P.xp-Math.round(need(P.lv)*.05))}target=null;path=[];chase=false;goal=null;sfx('fall');say('Você caiu e perdeu '+l+' moedas.',3500)}
+const SOLO=.65;
+function train(k){const p=P.pr[k]||=[0,0];if(++p[1]>=periNeed(k,p[0])){p[0]++;p[1]=0;pop(P,PERI[k].n+' '+p[0],'#ffd23f');sfx('page')}}
+// Escudo de mana: 45% do dano no Mago sai da mana, 1 ponto a cada 2 de dano, enquanto houver
+function soak(d){if(P.cls!=1)return d;const s=Math.min(Math.floor(d*.45),Math.floor(P.mp)*2);if(s<=0)return d;P.mp=Math.max(0,P.mp-s/2);return d-s}
+function hurtMe(d){d=soak(Math.max(1,Math.round(d)));if(dead)return;P.hp-=d;P.hit=hurt=now;pop(P,d,'#ff8d80');if(P.hp<=0)downed()}
+let burn=null,rootT=0;// veneno ou fogo ativo; até quando os pés ficam presos
+function trait(m,d){const t=m.m.tr;if((t=='veneno'&&!rel('vespa')||t=='fogo')&&!fed('an'))burn={e:now+4000,d:Math.max(1,d*.15),c:t};
+ if(t=='prende'&&now>rootT+4000&&Math.random()<.35){rootT=now+1300;path=[];pop(P,'Preso!','#a6d64f')}if(t=='dreno')P.mp=Math.max(0,P.mp-mmp(P)*.07);
+ if(t=='empurra'&&Math.random()<.3){const a=Math.sign(P.x-m.x),b=Math.sign(P.y-m.y),s=[[a,0],[0,b]].find(([a,b])=>(a||b)&&free(P.x+a,P.y+b)&&!ob(P.x+a,P.y+b));if(s){step(P,P.x+s[0],P.y+s[1],140);field=flood(P.x,P.y,13);populate();path=[]}}}
+function hitMe(m){if(dead)return;train('guarda');if(Math.random()<partVal('bt',P.bt)/100)return pop(P,'Escapou','#cfe8ff');if(rel('espectro')&&Math.random()<.07)return pop(P,'Escapou','#cfe8ff');const d=soak(Math.max(1,Math.round((m.m.atk*rnd(.7,1.15)*(P.hard?1.4:1)*(m.m.tr=='furia'&&m.hp<m.m.hp*.4?1.4:1)-defOf(P))*(P.party.length?1:SOLO)*(rel('ente')?.95:1)*(rel('javali')&&P.hp<mhp(P)*.3?.85:1))));if(m.m.ch?.vamp)m.hp=Math.min(m.m.hp,m.hp+d*m.m.ch.vamp);if(rel('alvo')&&Math.random()<.15)m.cold=now+3000;sfx('hurt');P.hp-=d;P.hit=hurt=now;pop(P,d,'#ff8d80');if(m.m.rg>1&&near(m,P)>1)shot(m,P,'#ff9c6b');
+ if(P.hp<=0)downed();else if(m.m.tr)trait(m,d);
  if(rel('serpente')&&!m.dead)wound(m,Math.ceil(d*.25))}
+function downed(){P.hp=0;dead=now;burn=null;P.deaths++;const l=Math.round(P.g*(P.hard?.2:.1));P.g-=l;W.sunk+=l;if(P.hard&&now>hardT){hardT=now+6e5;P.xp=Math.max(0,P.xp-Math.round(need(P.lv)*.05))}target=null;path=[];chase=false;goal=null;sfx('fall');say('Você caiu e perdeu '+l+' moedas.',3500)}
 // ---------- Habilidades ----------
+function drink(k){const b=BREW[k];if(dead||!P.po[k]||!b)return false;if(b.h&&P.hp>=mhp(P)||b.m&&P.mp>=mmp(P))return false;P.po[k]--;if(b.h)heal(P,P,b.h*(rel('harpia')?1.2:1));if(b.m)P.mp=Math.min(mmp(P),P.mp+mmp(P)*b.m);
+ if(b.t){for(const o in P.bf)if(BREW[o].k==b.k)delete P.bf[o];P.bf[k]=b.t*60e3}P.hp=Math.min(P.hp,mhp(P));sfx('page');return true}
+const costOf=s=>Math.round(s.c*(rel('fatuo')?.88:1));
 const seen=r=>mobs.filter(m=>!m.dead&&near(m,P)<=r).sort((a,b)=>near(a,P)-near(b,P));
 function use(i){if(paused||dead||now<cd[i])return;const K=cl(P);
  if(i==0){const l=seen(7);if(!l.length)return say('Nenhuma criatura por perto');target=l[(l.indexOf(target)+1)%l.length];chase=true;goal=null;path=[];cd[0]=now+200;return}
- if(i==3){if(!P.tea)return say('Sem poção. Compre na loja de uma cidade.');if(P.hp>=mhp(P))return say('Sua vida está cheia');P.tea--;cd[3]=now+1500;return heal(P,P,.45)}
- const s=i==1?K.a:K.b,sk=rel('elfo')?1.1:1,hitMob=(m,f=1)=>strikeMob(m,f*sk);if(i==2&&P.lv<3)return say(s.n+' abre no nível 3');if(P.mp<s.c)return say('Falta mana');
+ if(i==3){const big=!P.tea&&P.po.vg;if(!P.tea&&!big)return say('Sem poção. Compre na loja de uma cidade.');if(P.hp>=mhp(P))return say('Sua vida está cheia');if(big)P.po.vg--;else P.tea--;cd[3]=now+1500;return heal(P,P,(big?.8:.45)*(rel('harpia')?1.2:1))}
+ const s=i==1?K.a:K.b,sk=(rel('elfo')?1.1:1)*peri('magia'),hitMob=(m,f=1)=>strikeMob(m,f*sk);if(i==2&&P.lv<3)return say(s.n+' abre no nível 3');if(P.mp<costOf(s))return say('Falta mana');
  const m=target&&near(target,P)<=6?target:seen(6)[0],aim=(P.cls==1&&i==1)||P.cls==2;if(aim&&!m)return say('Nenhum alvo a 6 casas');
  if(aim){target=m;shot(P,m,SHOT[P.cls])}
  if(P.cls==0){if(i==1){ring(P,'#fff',1.6);aoe(P.x,P.y,1,m=>hitMob(m,1.5))}else{ring(P,'#ff5a4d',6);P.buff=now+6000;aoe(P.x,P.y,6,m=>{m.foe=null;m.angry=now})}}
  if(P.cls==1){if(i==1){ring(m,'#ff8b3d',1.6);const{x,y}=m;hitMob(m,1.6);aoe(x,y,1,o=>o!=m&&hitMob(o,.9))}else{ring(P,'#9fe4ff',4);aoe(P.x,P.y,4,o=>{o.cold=now+3000;hitMob(o,1.3)})}}
  if(P.cls==2){if(i==1)hitMob(m,2);else{const{x,y}=m;ring(m,'#efe3c4',2.6);aoe(x,y,2,o=>hitMob(o,1.35))}}
- if(P.cls==3){const al=[P,...bots.filter(b=>!b.dead&&near(b,P)<=6)];if(i==1){const t=al.sort((a,b)=>a.hp/mhp(a)-b.hp/mhp(b))[0];if(t.hp>=mhp(t))return say('Todos por perto estão bem');heal(P,t,.35);if(t!=P)gain(3+P.lv)}
-  else{ring(P,'#ffe680',4.5);al.filter(a=>a==P||inParty(a)||near(a,P)<=4).forEach(a=>heal(P,a,.25));aoe(P.x,P.y,4,o=>hitMob(o,o.m.dark?2.2:1))}}
- P.mp-=s.c;cd[i]=now+s.cd}
+ if(P.cls==3){const al=[P,...bots.filter(b=>!b.dead&&near(b,P)<=6)];if(i==1){const t=al.sort((a,b)=>a.hp/mhp(a)-b.hp/mhp(b))[0];if(t.hp>=mhp(t))return say('Todos por perto estão bem');heal(P,t,.35*peri('magia'));if(t!=P)gain(3+P.lv)}
+  else{ring(P,'#ffe680',4.5);al.filter(a=>a==P||inParty(a)||near(a,P)<=4).forEach(a=>heal(P,a,.25*peri('magia')));aoe(P.x,P.y,4,o=>hitMob(o,o.m.dark?2.2:1))}}
+ train('magia');P.mp-=costOf(s);cd[i]=now+s.cd*(rel('djinn')?.92:1)}
 // ---------- Exploração ----------
 const wayId=w=>w.join();
 function discover(){const c=cityAt(P.x,P.y),r=regAt(P.x,P.y),n=c>=0?CITIES[c].n:r.n;
@@ -82,10 +94,18 @@ function discover(){const c=cityAt(P.x,P.y),r=regAt(P.x,P.y),n=c>=0?CITIES[c].n:
  if(w&&near(P,w)<=(c>=0?12:3)&&at(w.x,w.y)&&!P.ways.some(o=>o.x==w.x&&o.y==w.y)){P.ways.push(w);if(c<0)say('Marco ativado: '+w.n,3500)}
  if(w&&near(P,w)<=(c>=0?12:3)&&at(w.x,w.y))P.home=[w.x,w.y+1];P.far=Math.max(P.far,Math.round(Math.hypot(P.x,P.y)))}
 function travel(x,y){[P.x,P.y]=walk(x,y+1)?[x,y+1]:[x+1,y];still(P);reset();team().forEach(beside);discover()}
-function chest(x,y){openTile(x,y);P.open=[...opened].slice(-1500);const r=regAt(x,y),l=r.lv[0],g=Math.round(rnd(12,24)*(1+l*.6)),m=MOB[r.mobs[0]].m,n=2+(Math.random()*4|0);P.g+=g;P.inv[m]+=n;sfx('coin');ring({x,y},'#ffd23f',1.5);say(`Baú: ${g} moedas e ${n} ${GOODS[m].n}`,3000)}
+function chest(x,y){openTile(x,y);P.open=[...opened].slice(-1500);const r=regAt(x,y),l=r.lv[0],g=Math.round(rnd(12,24)*(1+l*.6)*(rel('ratazana')?1.5:1)),m=MOB[r.mobs[0]].m,n=2+(Math.random()*4|0);P.g+=g;P.inv[m]+=n;sfx('coin');ring({x,y},'#ffd23f',1.5);say(`Baú: ${g} moedas e ${n} ${GOODS[m].n}`,3000)}
 function route(x,y,rg=0){const f=flood(x,y,45),out=[];let cx=P.x,cy=P.y,v=f.get(key(cx,cy));if(v===undefined)return[];while(v>0&&!(rg&&Math.max(Math.abs(cx-x),Math.abs(cy-y))<=rg)){const n=D4.map(([a,b])=>[cx+a,cy+b]).find(([a,b])=>f.get(key(a,b))===v-1);if(!n)break;[cx,cy]=n;v--;out.push(n)}return out}
 function readPage(x,y){const i=pageAt.get(key(x,y)),nw=!P.pages.includes(i);if(nw){sfx('page');P.pages.push(i);const l=regAt(x,y).lv[0];gain(Math.round(need(l)*.1)+20)}path=[];goal=null;onRead(i,nw)}
-function tryStep(x,y){if(ob(x,y)=='ruin'){readPage(x,y);return true}if(ob(x,y)=='chest'){chest(x,y);return true}if(!free(x,y))return false;const a=P.x>>4,b=P.y>>4;step(P,x,y,at(x,y)=='road'?140:Math.max(150,200-P.lv*2)*(rel('diabrete')?.88:1));field=flood(x,y,13);if(a!=x>>4||b!=y>>4)populate();discover();return true}
+function tryStep(x,y){if(now<rootT)return false;if(ob(x,y)=='ruin'){readPage(x,y);return true}if(ob(x,y)=='chest'){chest(x,y);return true}if(!free(x,y))return false;const a=P.x>>4,b=P.y>>4;step(P,x,y,at(x,y)=='road'?140:Math.max(150,200-P.lv*2)*(rel('diabrete')?.88:1)*(fed('ve')?.9:1)*(1-Math.min(.1,(P.bt||0)*.01)));field=flood(x,y,13);if(a!=x>>4||b!=y>>4)populate();discover();return true}
+// Criatura no caminho: contorna por perto e, se não houver volta, abre passagem atacando quem bloqueia
+let side=[];
+function around(ok,max=500){const q=[[P.x,P.y,null]],v=new Set([key(P.x,P.y)]);for(let i=0;i<q.length&&i<max;i++){const[x,y]=q[i];if(i&&ok(x,y)){const o=[];for(let n=q[i];n[2];n=n[2])o.unshift([n[0],n[1]]);return o}for(const[a,b]of D4){const u=x+a,t=y+b,k=key(u,t);if(!v.has(k)&&Math.max(Math.abs(u-P.x),Math.abs(t-P.y))<13&&free(u,t)){v.add(k);q.push([u,t,q[i]])}}}return null}
+const clear=(x,y)=>{const m=mobAt(x,y);if(m&&!m.m.boss){target=m;chase=true;side=[];return true}return false};
+function pursue(rg){if(side.length&&side.t==target){if(!tryStep(...side.shift()))side=[];return}
+ const n=route(target.x,target.y,rg)[0];if(!n||tryStep(...n)||now<rootT||!mobAt(...n))return;const t=target,o=around((x,y)=>Math.max(Math.abs(x-t.x),Math.abs(y-t.y))<=rg);if(o){side=o;side.t=t;tryStep(...side.shift())}else clear(...n)}
+function walkOn(){if(tryStep(...path[0])){path.shift();return}if(now<rootT)return;if(!mobAt(...path[0])){path=goal?route(goal.x,goal.y):[];return}
+ const at=new Map(path.map((p,i)=>[key(...p),i])),o=around((x,y)=>at.has(key(x,y)));if(o){path=[...o,...path.slice(at.get(key(...o[o.length-1]))+1)];tryStep(...path[0])&&path.shift()}else if(!clear(...path[0])){path=[];goal=null}}
 function dir(){let a=0,b=0;a=(keys.d||0)-(keys.a||0);b=(keys.s||0)-(keys.w||0);
  if(!a&&!b)return null;const h=[Math.sign(a),0],v=[0,Math.sign(b)];return Math.abs(a)>=Math.abs(b)?(Math.abs(b)>Math.abs(a)*.4?[h,v]:[h]):(Math.abs(a)>Math.abs(b)*.4?[v,h]:[v])}
 // ---------- Missões ----------
@@ -114,7 +134,7 @@ function inkStart(){const l=REGIONS.map((r,j)=>j).filter(j=>REGIONS[j].lv[0]<=P.
 function inkFall(bot){if(!ev)return;ev.left--;if(!bot)ev.me++;if(ev.left>0)return;if(++ev.w<WAVE.length){ev.left=WAVE[ev.w];say(ev.w==2?'Algo grande sai da tinta...':'A tinta ferve outra vez!',3000);return}
  const e=ev;inkStop();if(!e.me&&near(P,e)>16)return;const R=REGIONS[e.r],g=Math.round((60+R.lv[0]*25)*(P.hard?1.3:1)),m=MOB[any(R.mobs)].m;P.ev++;P.g+=g;P.inv[m]+=12;gain(Math.round(need(P.lv)*.03));sfx('relic');ring(P,'#4fd0d8',6);
  for(const b of bots)if(!b.dead&&near(b,P)<10){b.say='Fechamos a mancha!';b.sayT=now+3500;b.g+=g>>2}
- const left=Object.keys(MOB).filter(k=>R.mobs.includes(k)&&!P.rl.includes(k));if(left.length&&Math.random()<.06)relic(any(left));else say(`Mancha fechada! +${g} moedas e 12 ${GOODS[m].n}`,5000)}
+ const left=Object.keys(MOB).filter(k=>R.mobs.includes(k)&&!P.rl.includes(k));if(left.length&&Math.random()<.015)relic(any(left));else say(`Mancha fechada! +${g} moedas e 12 ${GOODS[m].n}`,5000)}
 function inkStop(){ev=null;evT=now+rnd(14,22)*60e3;for(const m of mobs)if(m.ink)inkGone(m);mobs=mobs.filter(m=>!m.gone)}
 function inkGone(m){if(mobAt(m.x,m.y)==m)occ.delete(key(m.x,m.y));m.gone=1;m.dead=m.dead||now;if(target==m)target=null}
 function inkTick(){if(!evT)evT=now+rnd(5,9)*60e3;if(!ev){if(now>evT&&!dead&&P.cls!=null)inkStart();return}if(now>ev.end){const far=near(P,ev)>40;inkStop();return void(far||say('A mancha secou.',3000))}
@@ -154,7 +174,7 @@ function botAct(b){
  if(near(b,P)>LIVE){drop(b);b.nx=now+rnd(18000,30000);const m=prey(b.r),k=m.atk*2.5-defOf(b)*2;b.hp-=Math.max(4,k*rnd(.4,1.3));if(b.hp<=0){b.hp=1;if(!b.tea&&Math.random()<.25)return die(b)}if(botGain(b,m))levelUp(b);for(let i=0;i<2;i++){const s=any(D4);if(botFree(b.x+s[0],b.y+s[1])){step(b,b.x+s[0],b.y+s[1],300);break}}b.hp=Math.min(mhp(b),b.hp+mhp(b)*.12);return}
  if(b.cls==3&&now>(b.hc||0)){const t=bots.find(a=>a!=b&&!a.dead&&near(a,b)<=4&&a.hp<mhp(a)*.6);if(t){b.hc=now+4000;return heal(b,t,.25)}}
  let m=b.tg;if(m&&(m.dead||m.foe!=b||near(m,b)>10))m=b.tg=null;
- if(!m){let d=8;const bx=b.x,by=b.y,px=P.x,py=P.y,safe=inTown(px,py);for(let i=0;i<mobs.length;i++){const o=mobs[i],e=Math.max(Math.abs(o.x-bx),Math.abs(o.y-by));if(e>=d||o.dead||o.foe||o.dp||o.m.boss||o.m.ch||o==target||o.m.lv>b.lv+3||!safe&&Math.max(Math.abs(o.x-px),Math.abs(o.y-py))<4)continue;d=e;m=o}// não disputa criatura a menos de 4 casas da pessoa
+ if(!m){let d=8;const bx=b.x,by=b.y,px=P.x,py=P.y,safe=inTown(px,py);for(let i=0;i<mobs.length;i++){const o=mobs[i];if(o.dead)continue;let e=o.x-bx,f=o.y-by;if(e<0)e=-e;if(f<0)f=-f;if(f>e)e=f;if(e>=d||o.foe||o.dp||o.m.boss||o.m.ch||o==target||o.m.lv>b.lv+3||!safe&&Math.max(Math.abs(o.x-px),Math.abs(o.y-py))<4)continue;d=e;m=o}// não disputa criatura a menos de 4 casas da pessoa
   if(m){b.tg=m;m.foe=b;m.foeT=now;b.tries=0}else{const s=any(D4),x=b.x+s[0],y=b.y+s[1];if(botFree(x,y)&&Math.hypot(x-R.x,y-R.y)<26)step(b,x,y,280);else if(Math.random()<.3)follow(b,'r'+b.r);return}}
  if(near(m,b)<=cl(b).rg){if(now>b.ac)strike(b,m);return}
  if(++b.tries>30){drop(b);return}approach(b,m,250)}
@@ -168,7 +188,7 @@ function talkOf(b){const k=pf(b).n;if(k=='Fã de história'){const p=PAGES.filte
  return any(pf(b).f)}
 function chat(){const l=bots.filter(b=>!b.dead&&near(b,P)<6&&!(b.sayT>now));if(!l.length)return;const b=any(l),o=book.filter(o=>o.w==b.id);let t;
  if(o.length&&Math.random()<.7){const k=any(o);t=(k.s=='s'?'Vendo ':'Compro ')+k.q+' '+GOODS[k.g].n+' a '+k.p}
- else if(Math.random()<.45)t=talkOf(b);else if(inParty(b))t=b.hp<mhp(b)*.5?'Preciso de cura!':'Junto com você';else if(b.st=='back')t='Voltando para '+CITIES[b.c||0].n;else if(b.st=='go')t='Indo para '+REGIONS[b.r].n;else t='Juntando para '+nextUp(b,want(b)).n;
+ else if(Math.random()<.45)t=talkOf(b);else if(inParty(b))t=b.hp<mhp(b)*.5?'Preciso de cura!':'Junto com você';else if(b.st=='back')t='Voltando para '+CITIES[b.c||0].n;else if(b.st=='go')t='Indo para '+REGIONS[b.r].n;else t='Juntando para '+wish(b).n;
  b.say=t;b.sayT=now+3500}
 // Renasce no último marco, a menos que a região seja forte demais: aí volta à capital.
 const wakeAt=()=>regAt(...P.home).lv[0]>P.lv+4?[4,1]:P.home;
@@ -176,23 +196,25 @@ const wakeAt=()=>regAt(...P.home).lv[0]>P.lv+4?[4,1]:P.home;
 let inkT=0,titleT=0,regen=0,saveT=0,sampT=0;
 function tick(dt){now+=dt;for(const e of P.t<1?[P,...mobs]:mobs)if(e.t<1)e.t=Math.min(1,e.t+dt/e.dur);for(const e of bots)if(e.t<1)e.t=Math.min(1,e.t+dt/e.dur);
  fx=fx.filter(f=>now-f.b<f.d);
- if(dead){if(now-dead>2200){dead=0;[P.x,P.y]=wakeAt();if(!walk(P.x,P.y))[P.x,P.y]=[0,0];P.hp=mhp(P);P.mp=mmp(P);still(P);place0='';reset();team().forEach(beside);onSave()}}
+ if(dead){if(now-dead>2200){dead=0;burn=null;rootT=0;[P.x,P.y]=wakeAt();if(!walk(P.x,P.y))[P.x,P.y]=[0,0];P.hp=mhp(P);P.mp=mmp(P);still(P);place0='';reset();team().forEach(beside);onSave()}}
  else if(!paused){if(target&&(target.dead||near(target,P)>10))target=null;const rg=cl(P).rg;
   if(P.t>=1){const d=dir();if(d){path=[];chase=false;goal=null;for(const[a,b]of d)if(tryStep(P.x+a,P.y+b))break}
-   else if(target&&chase){if(near(target,P)>rg){const r=route(target.x,target.y,rg)[0];if(r)tryStep(...r)}}
-   else if(path.length){if(tryStep(...path[0]))path.shift();else path=goal?route(goal.x,goal.y):[]}
+   else if(target&&chase){if(near(target,P)>rg)pursue(rg)}
+   else if(path.length)walkOn()
    if(goal&&goal.npc&&near(goal.npc,P)<=1){const n=goal.npc;goal=null;path=[];onTalk(n)}}
-  if(target&&near(target,P)<=rg&&now>(P.ac||0)){P.ac=now+1000;P.f=Math.sign(target.x-P.x)||P.f;if(rg>1)shot(P,target,SHOT[P.cls]);else fx.push({slash:1,x:target.x,y:target.y,b:now,d:200});hitMob(target,P.cls==3&&target.m.dark?1.4:1)}
-  regen+=dt;if(regen>1000){regen=0;const t=inTown(P.x,P.y);P.mp=Math.min(mmp(P),P.mp+(1.5+P.lv*.4)*(rel('xama')?1.5:1));if(now-hurt>5000||t)P.hp=Math.min(mhp(P),P.hp+Math.ceil(mhp(P)*(t?.08:(P.party.length?.03:.045)*(rel('mumia')?2:1))))}}
+  if(target&&near(target,P)<=rg&&now>(P.ac||0)){P.ac=now+styOf(P).cd*(rel('cao')?.94:1);P.f=Math.sign(target.x-P.x)||P.f;if(rg>1)shot(P,target,SHOT[P.cls]);else fx.push({slash:1,x:target.x,y:target.y,b:now,d:200});train('arma');hitMob(target,(P.cls==3&&target.m.dark?1.4:1)*styOf(P).m*peri('arma')*(rel('fundeiro')?1.07:1)*(rel('salamandra')?1.06:1))}
+  for(const k in P.bf)if((P.bf[k]-=dt)<=0){delete P.bf[k];P.hp=Math.min(P.hp,mhp(P));say(BREW[k].n+' acabou')}
+  regen+=dt;if(regen>1000){regen=0;if(burn){if(now>burn.e)burn=null;else hurtMe(burn.d)}if(!dead){const t=inTown(P.x,P.y);P.mp=Math.min(mmp(P),P.mp+(1.5+P.lv*.4)*(rel('xama')?1.5:1)*(fed('ca')?1.3:1));if(now-hurt>5000||t)P.hp=Math.min(mhp(P),P.hp+Math.ceil(mhp(P)*(t?.08:(P.party.length?.03:.045)*(rel('mumia')?2:1)*(fed('pa')?1.5:1))))}}}
  for(const b of bots)if(now>b.nx&&b.t>=1)botAct(b);
  const safe=dead||paused||inTown(P.x,P.y),calm=at(P.x,P.y)=='road';// na estrada, criatura nenhuma ataca primeiro
  for(const m of mobs){if(m.dead){if(m.ink)continue;if(now-m.dead>(m.m.boss?120000:22000)&&Math.max(Math.abs(m.hx-P.x),Math.abs(m.hy-P.y))>5&&!mobAt(m.hx,m.hy)){m.m=!m.b.boss&&Math.random()<.04?champ(m.b):m.b;Object.assign(m,{dead:0,hp:m.m.hp,x:m.hx,y:m.hy,angry:0,dp:0,foe:null});still(m);occ.set(key(m.x,m.y),m)}continue}
-  if(m.foe){const b=m.foe;if(b.dead||near(m,b)>10||now-m.foeT>9000||paused&&inParty(b))m.foe=null;else{if(near(m,b)<=m.m.rg){if(now>m.ac){m.ac=now+(m.cold>now?2600:1500);m.f=Math.sign(b.x-m.x)||m.f;const d=Math.max(1,Math.round(m.m.atk*rnd(.7,1.15)*(P.hard&&inParty(b)?1.4:1)-defOf(b)));b.hp-=d;if(inParty(b))pop(b,d,'#ff8d80');if(m.m.rg>1&&near(m,b)>1)shot(m,b,'#ff9c6b');if(b.hp<=0){die(b);m.foe=null}}}
+  if(m.foe){const b=m.foe;if(b.dead||near(m,b)>10||now-m.foeT>9000||paused&&inParty(b))m.foe=null;else{if(near(m,b)<=m.m.rg){if(now>m.ac){m.ac=now+(m.cold>now?2600:1500);m.f=Math.sign(b.x-m.x)||m.f;const d=Math.max(1,Math.round(m.m.atk*rnd(.7,1.15)*(P.hard&&inParty(b)?1.4:1)*(inParty(b)&&rel('cultista')?.9:1)-defOf(b)));b.hp-=d;if(inParty(b))pop(b,d,'#ff8d80');if(m.m.rg>1&&near(m,b)>1)shot(m,b,'#ff9c6b');if(b.hp<=0){die(b);m.foe=null}}}
     else if(m.t>=1&&now>m.mv){m.mv=now+m.m.sp*(m.cold>now?2.2:1);approach(m,b,Math.min(420,m.m.sp*.8))}continue}}
-  const d=Math.max(Math.abs(m.x-P.x),Math.abs(m.y-P.y));if(d>26)continue;const far=Math.hypot(m.x-m.hx,m.y-m.hy)>13,on=!safe&&!far&&(d<=3&&(!calm||m.ink)||m.angry&&now-m.angry<8000&&d<=10);
+  if(m.m.tr=='cura'&&now>(m.hc||0)){const t=mobs.find(o=>o!=m&&!o.dead&&o.hp<o.m.hp*.8&&near(o,m)<=4&&(o.foe||now-o.angry<8000));m.hc=now+(t?4500:1000);if(t){const v=Math.round(t.m.hp*.12);t.hp=Math.min(t.m.hp,t.hp+v);pop(t,'+'+v,'#8ff0a0');shot(m,t,'#ffb0d0')}}
+  const d=Math.max(Math.abs(m.x-P.x),Math.abs(m.y-P.y));if(d>26)continue;const far=Math.hypot(m.x-m.hx,m.y-m.hy)>13,on=!safe&&!far&&(d<=(m.m.tr=='investida'?5:3)&&(!calm||m.ink)||m.angry&&now-m.angry<8000&&d<=10);
   if(on&&d<=m.m.rg){if(now>m.ac&&m.t>=1){m.ac=now+(m.cold>now?2600:1500);m.angry=now;m.f=Math.sign(P.x-m.x)||m.f;hitMe(m)}continue}
   if(m.t<1||now<m.mv)continue;let s=null;
-  if(on){let v=field.get(key(m.x,m.y))??99;for(const[a,b]of D4){const w=field.get(key(m.x+a,m.y+b));if(w<v&&w>0&&!mobAt(m.x+a,m.y+b)){v=w;s=[m.x+a,m.y+b]}}m.mv=now+m.m.sp*(m.cold>now?2.2:1)}
+  if(on){let v=field.get(key(m.x,m.y))??99;for(const[a,b]of D4){const w=field.get(key(m.x+a,m.y+b));if(w<v&&w>0&&!mobAt(m.x+a,m.y+b)){v=w;s=[m.x+a,m.y+b]}}m.mv=now+m.m.sp*(m.cold>now?2.2:1)*(m.m.tr=='investida'&&d>1?.5:1)}
   else{m.mv=now+rnd(900,2800);if(!m.angry||now-m.angry>12000){m.hp=Math.min(m.m.hp,m.hp+m.m.hp*.1);if(m.hp>=m.m.hp)m.dp=0}
    if(far){approach(m,{x:m.hx,y:m.hy},300);continue}const o=any(D4),x=m.x+o[0],y=m.y+o[1];if(Math.hypot(x-m.hx,y-m.hy)<4)s=[x,y]}
   if(s&&free(...s)&&!(s[0]==P.x&&s[1]==P.y)&&!inTown(...s))step(m,...s,Math.min(420,m.m.sp*.8))}
