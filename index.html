@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<title>Maré Funda</title>
+<meta name="claude:search" content="Maré Funda é um RPG de ação original em português, visto de cima e jogado em grade, feito para celular. A pessoa explora mangue, salina e recife, caça, sobe de nível e cumpre missões ao lado de 200 bots que caçam, evoluem e negociam num mercado próprio. Visual ilustrado em verde-água, coral e madeira. Outros nomes: RPG de grade, MMORPG simulado com bots, economia de jogadores, action RPG 2D para iPhone.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0f4a4c">
+<meta name="apple-mobile-web-app-title" content="Maré Funda"><link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="stylesheet" href="css/jogo.css">
+</head><body>
+<canvas id="game" aria-label="Mundo do jogo"></canvas>
+<div id="hud"><div id="st"><div class="top"><b id="lv">Nível 1</b><b id="gold">0 moedas</b></div>
+<div class="bar"><i id="hpb" style="background:var(--hp)"></i><span id="hpt"></span></div>
+<div class="bar"><i id="mpb" style="background:#16858d"></i><span id="mpt"></span></div>
+<div class="bar x"><i id="xpb" style="background:var(--sun)"></i></div></div>
+<div id="side"><canvas id="mini" width="180" height="180" aria-label="Mapa"></canvas><button id="bag">Bolsa</button><button id="mkt">Mercado</button><button id="rank">Ranking</button></div></div>
+<div id="quest"></div><div id="msg" role="status"></div>
+<div id="joy" aria-label="Direcional"><div id="nub"></div></div>
+<div id="act"><button id="a1">Fisgada<small>8 fôlego</small><u></u></button><button id="a2">Onda<small>nível 3</small><u></u></button><button id="a3">Chá<small id="tea">3</small><u></u></button><button id="a0">Atacar<small>mudar alvo</small><u></u></button></div>
+<div id="pan" hidden><div id="box" role="dialog" aria-modal="true"></div></div>
+<script src="js/dados.js"></script>
+<script src="js/mapa.js"></script>
+<script src="js/economia.js"></script>
+<script src="js/mundo.js"></script>
+<script src="js/desenho.js"></script>
+<script src="js/janelas.js"></script>
+<script src="js/principal.js"></script>
+</body></html>
