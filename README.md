@@ -36,7 +36,7 @@ Quatro estradas cruzam o mar. Depois delas o terreno é gerado conforme você an
 
 Alguém desenha o mundo toda noite, e ele não para de crescer. São 10 capítulos, contados pelos guias das cidades, e 14 **páginas do Cartógrafo** escondidas em ruínas: uma por região e quatro além do mar, cada uma com um guardião próprio. O diário guarda tudo. Depois disso, contratos sem fim levam cada vez mais longe.
 
-Há 12 títulos para conquistar, aparência e nome editáveis e a **Provação**, um modo mais difícil: criaturas batem 40% mais forte, experiência e moedas rendem 30% a mais, e cair custa mais caro.
+Entre um capítulo e outro, os guias fazem **pedidos das cidades**: caçadas sem fim, com um desfecho para cada criatura, pagas em moedas e material. Há 13 títulos para conquistar, aparência e nome editáveis e a **Provação**, um modo mais difícil: criaturas batem 40% mais forte, experiência e moedas rendem 30% a mais, e cair custa 20% das moedas e, no máximo uma vez a cada 10 minutos, 5% do nível.
 
 ## Perfis dos bots
 

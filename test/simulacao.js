@@ -30,6 +30,7 @@ if(part=='economia'){P={...fresh(),cls:0};still(P);W=newWorld();book=[];bots=Arr
 placeBots();reset();let kills=0;const f0=botGain;botGain=(b,m)=>{kills++;return f0(b,m)};const a=Date.now();for(let j=0;j<12000;j++)tick(50);ok();row('10 min vivo');
 log('abates por bot por minuto:',(kills/2000).toFixed(2),'| custo por tick:',((Date.now()-a)/12000).toFixed(3),'ms | criaturas ativas',mobs.length);
 P.lv=30;paused=true;for(let j=0;j<36000;j++)tick(200);const idos={};botGain=(b,m)=>{idos[b.id]=1;return f0(b,m)};for(let j=0;j<18000;j++)tick(200);const ocioso=NBOTS-Object.keys(idos).length;log('após 2 h, bots sem caçar por 1 h:',ocioso);assert(ocioso<25,'bots parados');
+{const S=P;P={...fresh(),cls:0};for(let i=0;i<400;i++){P.lv=1+i%60;const a=askOf(i),p=askPay(a);assert(ASKS[a.k]&&REGIONS[a.r].lv[0]<=P.lv+1&&a.q>=40&&a.q<=70&&p.g>0&&p.xp>0&&p.n>0,'pedido inválido')}P.lv=5;askTake();assert(!askDone());P.pe.n=P.pe.q;assert(track().done);const g=P.g;askEnd();assert(P.pd==1&&!P.pe&&P.g>g);P=S}
 P.lv=4;P.home=[96,31];assert.deepEqual([...wakeAt()],[4,1]);P.lv=20;assert.equal(wakeAt()[0],96);
 for(const lv of[5,15,25,35]){P.lv=lv;const n0=W.trades,t=Date.now();for(let i=0;i<480;i++)awayMinute(i);ok();row('+8 h, nv '+lv);assert(W.trades-n0>1000,'mercado parou')}}
 `,{part:process.argv[2],log:console.log,assert,Date,Math,console});

@@ -119,7 +119,7 @@ function drawMini(){const k=P.x+','+P.y;if(k!=mk0){mk0=k;for(let j=0;j<60;j++)fo
  mc.imageSmoothingEnabled=false;mc.drawImage(mini,0,0,180,180);for(const b of bots)if(!b.dead&&near(b,P)<30){mc.fillStyle=inParty(b)?'#5ff0a8':'#fff0dc';mc.fillRect((b.x-P.x+30)*3,(b.y-P.y+30)*3,4,4)}
  const t=questSpot();if(t){const a=Math.atan2(t.y-P.y,t.x-P.x),d=Math.min(26,Math.hypot(t.x-P.x,t.y-P.y));el(mc,90+Math.cos(a)*d*3,90+Math.sin(a)*d*3,9,9,'#1d0913');el(mc,90+Math.cos(a)*d*3,90+Math.sin(a)*d*3,6,6,'#ffd23f')}
  el(mc,91,91,8,8,'#fff');el(mc,91,91,5,5,'#d9413a')}
-function questSpot(){const q=questOf(P.q);if(P.on&&P.qn<q.q)return q.R;return CITIES.slice().sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0]}
+function questSpot(){const q=track();if(q&&!q.done)return q.R;return CITIES.slice().sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0]}
 let cont=null;
 function worldMap(o){const g=o.getContext('2d'),far=Math.hypot(P.x,P.y)>155,X=far?P.x:0,Y=far?P.y:0,paint=(g,X,Y)=>{for(let j=0;j<320;j+=2)for(let i=0;i<320;i+=2){g.fillStyle=dot(X+i-160,Y+j-160);g.fillRect(i*2,j*2,4,4)}};
  if(far)paint(g,X,Y);else{if(!cont){cont=document.createElement('canvas');cont.width=cont.height=640;paint(cont.getContext('2d'),0,0)}g.drawImage(cont,0,0)}
@@ -131,5 +131,5 @@ function hud(){const set=(i,v)=>{if($(i).textContent!=v)$(i).textContent=v},b=(i
  set('n1',K.a.n);set('s1',K.a.c+' mana');set('n2',K.b.n);set('s2',P.lv<3?'nível 3':K.b.c+' mana');set('tea',P.tea+' na bolsa');
  $('a1').classList.toggle('off',P.mp<K.a.c);$('a2').classList.toggle('off',P.lv<3||P.mp<K.b.c);$('a3').classList.toggle('off',!P.tea);
  [0,K.a.cd,K.b.cd,1500].forEach((d,i)=>d&&($('a'+i).querySelector('u').style.transform=`scaleY(${clamp((cd[i]-now)/d,0,1)})`));
- const q=questOf(P.q),t=questSpot(),near0=Math.hypot(t.x-P.x,t.y-P.y)<14;set('quest',(!P.on?'Fale com um guia':P.qn>=q.q?'Missão pronta, volte a um guia':MOB[q.k].n+': '+P.qn+' de '+q.q)+(near0?'':', '+toward(P,t)));
+ const q=track(),t=questSpot(),near0=Math.hypot(t.x-P.x,t.y-P.y)<14;set('quest',(!q?'Fale com um guia':q.done?(q.pe?'Pedido atendido':'Missão pronta')+', volte a um guia':MOB[q.k].n+': '+q.n+' de '+q.q)+(near0?'':', '+toward(P,t)));
  const tm=team(),h=tm.map(b=>`<div><span>${b.n}</span><i><b style="width:${clamp(b.hp/mhp(b)*100,0,100)|0}%"></b></i></div>`).join('');if($('team').innerHTML!=h)$('team').innerHTML=h;drawMini()}

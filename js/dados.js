@@ -79,6 +79,23 @@ const QUEST=[
  ['gigante',7,18,'Os gigantes descem dos picos com medo de algo branco e sem forma. Geada Alta está sem mantimentos.','Acima do último pico não há céu, só papel em branco. Os gigantes viram o mundo antes de ser desenhado.'],
  ['dragao',8,10,'Os dragões queimam a borda do mundo toda noite. Descubra o motivo e volte inteiro.','Os dragões não são inimigos do mundo. Queimam a borda para que ela pare de crescer. Estão perdendo.'],
  ['demonio',9,12,'A Fenda Rubra é o tinteiro do Cartógrafo. Os demônios são o que transborda. Leve um grupo.','No fundo da fenda há uma mesa, uma pena e uma cadeira vazia, ainda quente. Ele saiu para ver o que desenhou. Procure além do mar.']];
+// Pedidos das cidades: [começo, desfecho] por criatura. Não têm fim e cabem entre um capítulo e outro.
+const ASKS={
+ lobo:['Uma pastora perdeu o rebanho para os lobos e quer a trilha livre.','O rebanho voltou sozinho. Uma das ovelhas tem a lã riscada como papel pautado.'],
+ goblin:['O ferreiro jura que os goblins levaram a bigorna dele.','A bigorna estava lá, com um bilhete torto: era pesada, desculpa.'],
+ serpente:['Os pescadores não conseguem chegar às redes por causa das serpentes.','Na rede havia um peixe sem um dos lados, como um desenho que ninguém terminou.'],
+ orc:['Uma caravana espera na estrada até a serra ficar mais calma.','O chefe da caravana mandou um tambor de presente. À noite ele bate sozinho.'],
+ xama:['A chuva não cai há semanas e dizem que os xamãs a prenderam.','Choveu antes de você voltar. A água deixou manchas azuis nas janelas.'],
+ elfo:['Um entalhador precisa de madeira do bosque e as sentinelas não deixam.','Ele fez uma régua com a madeira. Ela mede um pouco diferente a cada dia.'],
+ esqueleto:['O coveiro contou as covas duas vezes. Faltam moradores.','Todos de volta ao lugar. Um deles pediu, com gestos, que alinhassem a lápide.'],
+ espectro:['Ninguém dorme na estalagem. Os espectros sussurram números.','Eram distâncias. O estalajadeiro anotou, e nenhuma delas existe no mapa.'],
+ escorpiao:['A água do poço passa por um ninho de escorpiões.','No fundo do poço havia uma pena de escrever, seca há muito tempo.'],
+ mumia:['Um estudioso quer copiar uma parede, mas as múmias não param quietas.','Ele copiou tudo. No dia seguinte a parede tinha uma linha a mais.'],
+ alvo:['Os trenós não passam enquanto os lobos brancos rondam a encosta.','Os trenós chegaram, com uma marca de pata no selo de cada caixa.'],
+ gigante:['Os passos dos gigantes derrubam os telhados da aldeia.','Os telhados aguentam agora. Um gigante deixou uma pedra lisa na porta, como desculpa.'],
+ dragao:['A fumaça dos dragões cobre as plantações.','O céu abriu. Dá para ver que falta uma estrela que ontem estava lá.'],
+ diabrete:['Os diabretes trocam as placas de todas as estradas.','As placas voltaram. Uma aponta para uma cidade que ainda não foi desenhada.'],
+ demonio:['O calor da fenda está rachando os muros. Leve companhia.','Os muros esfriaram. Por dentro das rachaduras havia tinta fresca.']};
 // Páginas do Cartógrafo: uma ruína por região, com um guardião ao lado, e quatro além do mar.
 const PAGES=[
  {x:-15,y:41,b:'Presa Velha',t:'Comecei com um campo e uma cidade, para ter onde descansar os olhos. Não assinei. Achei que terminaria antes do jantar.'},
@@ -99,7 +116,7 @@ const PAGES=[
 const TITLES=[
  ['Andarilho','Descubra 8 lugares',p=>[p.seen.length,8]],['Viajante do Fim','Chegue a 400 casas do centro',p=>[p.far,400]],['Sem Fronteiras','Descubra 40 lugares',p=>[p.seen.length,40]],
  ['Leitor','Encontre 5 páginas',p=>[p.pages.length,5]],['Herdeiro da Pena','Encontre as 14 páginas',p=>[p.pages.length,14]],['Voz das Cidades','Termine as 10 missões principais',p=>[Math.min(p.q,10),10]],['Contratado','Termine 30 missões',p=>[p.q,30]],
- ['Caça-Guardiões','Vença 5 guardiões diferentes',p=>[p.bosses.length,5]],['Quebra-Vigias','Vença os 14 guardiões',p=>[p.bosses.length,14]],['Implacável','Vença 1.000 criaturas',p=>[p.kills,1000]],['Provado','Chegue ao nível 15 na Provação',p=>[p.hard?p.lv:0,15]],['Mestre de Ofício','Reforce arma e roupa além do quinto nível',p=>[Math.min(p.w,p.a),5]]];
+ ['Caça-Guardiões','Vença 5 guardiões diferentes',p=>[p.bosses.length,5]],['Quebra-Vigias','Vença os 14 guardiões',p=>[p.bosses.length,14]],['Implacável','Vença 1.000 criaturas',p=>[p.kills,1000]],['Provado','Chegue ao nível 15 na Provação',p=>[p.hard?p.lv:0,15]],['Mestre de Ofício','Reforce arma e roupa além do quinto nível',p=>[Math.min(p.w,p.a),5]],['Amigo das Cidades','Atenda 20 pedidos das cidades',p=>[p.pd,20]]];
 // ---------- Perfis de jogador: 25 bots de cada ----------
 // caca: como escolhe a região; fica: duração da caçada; vila: tempo na cidade
 const PERF=[

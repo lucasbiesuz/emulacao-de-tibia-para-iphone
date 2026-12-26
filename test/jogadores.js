@@ -20,7 +20,7 @@ function confere(){for(const[n,b]of[['Você',P],...bots.map(b=>[b.n,b])]){
  if(occ.size!=pos.size)err('ocupação fora de sincronia',occ.size+' x '+pos.size);
  if(book.some(o=>o.q<=0||o.p<=0||!Number.isInteger(o.p)))err('oferta inválida');if(fx.length>400)err('efeitos acumulados',fx.length);if(P.party.length>PARTY||new Set(P.party).size!=P.party.length)err('grupo inválido');
  for(const b of team())if(!b.dead&&!dead&&near(b,P)>16)err('aliado perdido',b.n+' '+near(b,P));
- const s=[P.lv,P.q,P.on,P.seen.length,P.w,P.a,P.open.length,P.pages.length,P.bosses.length].join();if(s!=sig){const g=now-ultimo;if(g>pausa){pausa=g;pausaT=ultimo}sig=s;ultimo=now}
+ const s=[P.lv,P.q,P.on,P.seen.length,P.w,P.a,P.open.length,P.pages.length,P.bosses.length,P.pd,!!P.pe].join();if(s!=sig){const g=now-ultimo;if(g>pausa){pausa=g;pausaT=ultimo}sig=s;ultimo=now}
  if(P.x==ux&&P.y==uy&&P.kills==uk&&!dead){if((parado+=5)==180){err('parado 3 min',tarefa+' em '+P.x+','+P.y+' nv '+P.lv);plano=null;alvoFora=null;path=[];travel(4,0);parado=0}}else parado=0;ux=P.x;uy=P.y;uk=P.kills}
 let uk=0,tarefa='',mata={},perdidas=0,quedas={};
 const _fall=fall;fall=(m,b)=>{const k=P.kills;_fall(m,b);if(P.kills>k)mata[m.k]=(mata[m.k]||0)+1};
@@ -37,7 +37,8 @@ function sai(o){const c=CITIES.map((c,i)=>[c,i]).filter(([c,i])=>i&&P.ways.some(
 function marco(o){const w=P.ways.filter(w=>!inimigo()).sort((a,b)=>Math.hypot(a.x-o.x,a.y-o.y)-Math.hypot(b.x-o.x,b.y-o.y))[0];if(w&&Math.hypot(w.x-o.x,w.y-o.y)+30<Math.hypot(P.x-o.x,P.y-o.y)){travel(w.x,w.y);return true}}
 const inimigo=()=>mobs.some(m=>!m.dead&&m.angry&&now-m.angry<5000&&near(m,P)<9);
 // ---------- Decisões ----------
-const forte=()=>P.lv+(P.party.length?2:0)+({dificuldade:4,competitivo:1}[perfil]||0);
+let medo=0;// cada queda deixa mais cauteloso; passa com o tempo (1 a cada 10 min)
+const forte=()=>P.lv+(P.party.length?2:0)+({dificuldade:4,competitivo:1}[perfil]||0)-Math.min(6,medo|0);
 const melhor=()=>{let b=0;REGIONS.forEach((r,i)=>{if(r.lv[0]<=forte())b=i});return b};
 const grupo={social:[0,1,2],personagem:[0,1],historia:[0,3],criativo:[0,3],competitivo:[3,1]}[perfil]||[];
 let plano=null,fim=0,compra=0,alvoFora=null,volta=0;
@@ -48,11 +49,12 @@ function cidade(){if(P.party.length<Math.min(PARTY,grupo.length))for(const k of 
  if(perfil=='comerciante')GOODS.forEach((g,i)=>{const m=W.hist[i].reduce((a,b)=>a+b)/W.hist[i].length;if(W.last[i]<m*.8&&P.g>200)place(-1,i,'b',Math.min(20,P.g/5/W.last[i]|0),W.last[i],true)});
  for(const k of['w','a'])upgrade(P,k)}
 function escolhe(){const q=questOf(P.q),nv=q.R.lv[0]<=forte();const r=Math.random();
- if(!P.on||questDone())return{t:'guia'};const pg=PAGES.findIndex((p,i)=>!P.pages.includes(i)&&regAt(p.x,p.y).lv[0]<=forte()-(i>9?0:1));if(pg>=0&&r<({historia:.6,explorador:.5,criativo:.4}[perfil]||.12))return{t:'pagina',p:PAGES[pg],i:pg};
+ if(!P.on||questDone()||!P.pe||askDone())return{t:'guia'};const pg=PAGES.findIndex((p,i)=>!P.pages.includes(i)&&regAt(p.x,p.y).lv[0]<=forte()-(i>9?0:1));if(pg>=0&&r<({historia:.6,explorador:.5,criativo:.4}[perfil]||.12))return{t:'pagina',p:PAGES[pg],i:pg};
  const gd=PAGES.findIndex((p,i)=>!P.bosses.includes(i)&&regAt(p.x,p.y).lv[1]+2<=P.lv-(P.party.length?1:4));if(gd>=0&&r>.75)return{t:'guardiao',p:PAGES[gd],i:gd};if(questDone())return{t:'guia'};
  if(P.tea<2&&P.g>60&&perfil!='dificuldade'||now-volta>25*60e3)return{t:'cidade'};
  if(perfil=='explorador'||perfil=='criativo'){const c=[...CITIES,...REGIONS.filter(r=>r.lv[0]<=forte()+2)].find((c,i)=>!P.seen.includes(c.id||'c'+CITIES.indexOf(c)));if(c)return{t:'ver',o:c};if(P.lv>=24&&r<.7)return{t:'fora'}}
  if(perfil=='comerciante'&&r<.4)return{t:'cidade'};
+ if(REGIONS[P.pe.r].lv[0]<=forte()&&(!nv||r<.5))return{t:'caca',r:P.pe.r,k:P.pe.k};
  if(nv&&(perfil!='competitivo'||r<.6))return q.R.out?{t:'contrato',R:q.R,k:q.k}:{t:'caca',r:REGIONS.indexOf(q.R),k:q.k};
  return{t:P.lv>=34&&perfil=='dificuldade'&&r<.5?'fora':'caca',r:melhor()}}
 function age(){if(dead||P.t<1)return;
@@ -67,7 +69,7 @@ function age(){if(dead||P.t<1)return;
  if(path.length)return;
  if(!plano||now>fim){plano=escolhe();fim=now+6*60e3}
  tarefa=plano.t+(plano.r??'');
- if(plano.t=='guia'||plano.t=='cidade'){const c=CITIES.slice().sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0];if(chegou(c,3)){if(questDone())questEnd();if(!P.on)questTake();cidade();volta=now;plano=null;return}if(Math.hypot(P.x,P.y)>150&&marco(c))return;return anda(c.x,c.y)}
+ if(plano.t=='guia'||plano.t=='cidade'){const c=CITIES.slice().sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0];if(chegou(c,3)){if(questDone())questEnd();if(!P.on)questTake();if(askDone())askEnd();if(!P.pe)askTake();cidade();volta=now;plano=null;return}if(Math.hypot(P.x,P.y)>150&&marco(c))return;return anda(c.x,c.y)}
  if(plano.t=='ver'){if(P.seen.includes(plano.o.id||'c'+CITIES.indexOf(plano.o))){plano=null;return}if(marco(plano.o))return;return anda(plano.o.x,plano.o.y)}
  if(plano.t=='pagina'){if(P.pages.includes(plano.i)){plano=null;return}const p=plano.p;if(near(P,p)<=1&&Math.abs(P.x-p.x)+Math.abs(P.y-p.y)==1){tryStep(p.x,p.y);return}if(marco(p))return;const R=REGIONS.find(r=>Math.hypot(r.x-p.x,r.y-p.y)<34);if(R&&Math.hypot(P.x-p.x,P.y-p.y)>34)return anda(R.x,R.y);const s=D4.map(([a,b])=>[p.x+a,p.y+b]).filter(q=>walk(...q)).map(q=>route(...q)).filter(q=>q.length)[0];if(s){path=s;return}return anda(p.x,p.y+1)}
  if(plano.t=='guardiao'){if(P.bosses.includes(plano.i)){plano=null;return}const p=plano.p,m=mobs.find(m=>m.pg==plano.i&&!m.dead);if(m&&near(m,P)<=9){target=m;chase=true;alvoT=now+60e3;return}if(marco(p))return;const R=REGIONS.find(r=>Math.hypot(r.x-p.x,r.y-p.y)<34);if(R&&Math.hypot(P.x-p.x,P.y-p.y)>34)return anda(R.x,R.y);const s=route(p.x,p.y+1);if(s.length){path=s;return}return anda(p.x,p.y+1)}
@@ -77,8 +79,8 @@ function age(){if(dead||P.t<1)return;
    else{const cx=Math.floor(P.x/CELL),cy=Math.floor(P.y/CELL);let b=null;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const r=outer(cx+i,cy+j);if(Math.hypot(r.x,r.y)>165&&!P.seen.includes(r.id)&&r.lv[0]<=forte()+3&&(!b||Math.random()<.4))b=r}if(!b){plano=null;return}alvoFora={x:b.x,y:b.y,t:now+8*60e3}}}
   if(Math.hypot(P.x,P.y)<172&&Math.hypot(alvoFora.x,alvoFora.y)>160){if(!sai(alvoFora))plano=null;return}anda(alvoFora.x,alvoFora.y)}}
 let alvoT=0,seg=0,_dead=0;const total=horas*H;
-try{while(now<total){age();tick(DT);if(dead&&!_dead){const r=regAt(P.x,P.y).n;quedas[r]=(quedas[r]||0)+1;plano=null}_dead=dead;niveis[P.lv]??=now;if((seg+=DT)>=5000){seg=0;confere()}
- while(marcos.length&&now>=marcos[0]*H-DT){const h=marcos.shift(),av=bots.reduce((s,b)=>s+b.lv,0)/bots.length;fotos.push([h+'h','nv '+P.lv,'arma '+P.w,'missão '+P.q,P.seen.length+' lugares',P.pages.length+' páginas',P.bosses.length+' guardiões',P.won.length+' títulos',P.deaths+' quedas',P.g+' moedas','bots nv '+av.toFixed(1)].join(', '))}}}catch(e){err('EXCEÇÃO '+e.message,e.stack.split('\\n').slice(1,4).join(' '))}
+try{while(now<total){age();tick(DT);medo=Math.max(0,medo-DT/6e5);if(dead&&!_dead){const r=regAt(P.x,P.y).n;quedas[r]=(quedas[r]||0)+1;medo=Math.min(8,medo+1);plano=null}_dead=dead;niveis[P.lv]??=now;if((seg+=DT)>=5000){seg=0;confere()}
+ while(marcos.length&&now>=marcos[0]*H-DT){const h=marcos.shift(),av=bots.reduce((s,b)=>s+b.lv,0)/bots.length;fotos.push([h+'h','nv '+P.lv,'arma '+P.w,'missão '+P.q,P.seen.length+' lugares',P.pages.length+' páginas',P.pd+' pedidos',P.bosses.length+' guardiões',P.won.length+' títulos',P.deaths+' quedas',P.g+' moedas','bots nv '+av.toFixed(1)].join(', '))}}}catch(e){err('EXCEÇÃO '+e.message,e.stack.split('\\n').slice(1,4).join(' '))}
 if(now-ultimo>pausa){pausa=now-ultimo;pausaT=ultimo}
 log('== '+perfil+' ('+CLS[P.cls].n+', '+P.party.length+' no grupo) em '+((Date.now()-T0)/1000|0)+' s reais');for(const f of fotos)log('  '+f);
 log('  tempo por nível (min):',Object.entries(niveis).filter(([l])=>[5,10,15,20,25,30,35,40,50,60].includes(+l)).map(([l,t])=>l+'='+Math.round(t/60000)).join(' '));

@@ -1,6 +1,6 @@
 'use strict';
 // Simulação em tempo real. Perto da pessoa os bots lutam de verdade; longe, andam pelo mapa e caçam por cálculo.
-const fresh=()=>({x:0,y:0,cls:null,lv:1,xp:0,g:20,w:0,a:0,tea:3,hp:75,mp:36,q:0,qn:0,on:false,kills:0,deaths:0,inv:GOODS.map(()=>0),seen:[],ways:[],open:[],party:[],home:[0,0],far:0,pages:[],bosses:[],won:[],hard:false,nm:'',ti:-1,hat:0,sk:0});
+const fresh=()=>({x:0,y:0,cls:null,lv:1,xp:0,g:20,w:0,a:0,tea:3,hp:75,mp:36,q:0,qn:0,on:false,kills:0,deaths:0,inv:GOODS.map(()=>0),seen:[],ways:[],open:[],party:[],home:[0,0],far:0,pages:[],bosses:[],won:[],hard:false,nm:'',ti:-1,hat:0,sk:0,pd:0,pe:null});
 let mobs=[],fx=[],target=null,chase=false,path=[],goal=null,field=new Map(),cd=[0,0,0,0],hurt=-9999,joy=null,keys={},place0='',dead=0,paused=false;
 let say=()=>{},onTalk=()=>{},onRead=()=>{},onSave=()=>{};
 const still=e=>Object.assign(e,{ox:e.x,oy:e.y,t:1,dur:1,f:e.f||1});
@@ -41,11 +41,13 @@ const aoe=(x,y,r,fn)=>mobs.filter(m=>!m.dead&&Math.max(Math.abs(m.x-x),Math.abs(
 function fall(m,bot){if(m.dead)return;m.dead=now;if(mobAt(m.x,m.y)==m)occ.delete(key(m.x,m.y));if(target==m)target=null;if(bot&&m.dp<m.m.hp*.35){if(botGain(bot,m.m))levelUp(bot);return}
  const H=P.hard?1.3:1,g=Math.round(rnd(...m.m.g)*H);P.g+=g;P.kills++;if(m.pg!=null&&!P.bosses.includes(m.pg)){P.bosses.push(m.pg);say('Guardião vencido: '+m.m.n,4000)}pop(m,'+'+g,'#ffd23f');for(const b of team())if(botGain(b,m.m))levelUp(b);
  const q=questOf(P.q);if(P.on&&q.k==m.k&&m.m.lv>=(q.min||0)&&P.qn<q.q&&++P.qn==q.q)say('Missão pronta! Fale com o guia de qualquer cidade.',4000);
+ const e=P.pe;if(e&&e.k==m.k&&e.n<e.q&&++e.n==e.q)say('Pedido atendido! Conte a um guia.',4000);
  if(Math.random()<m.m.drop){const n=m.m.boss?15:1;P.inv[m.m.m]+=n;say('+'+n+' '+GOODS[m.m.m].n,1400)}gain(Math.max(1,Math.round(m.m.xp*H*clamp(1-(P.lv-m.m.lv-6)*.08,.1,1))))}// criatura fraca demais ensina pouco
 function levelUp(b){ring(b,'#4fd0d8');b.say='Nível '+b.lv+'!';b.sayT=now+2500}
 function gain(x){P.xp+=x;while(P.xp>=need(P.lv)){P.xp-=need(P.lv);P.lv++;P.hp=mhp(P);P.mp=mmp(P);ring(P,'#ffd23f');say('Nível '+P.lv+(P.lv==3?'! Você aprendeu '+cl(P).b.n:'!'),3000)}}
+let hardT=0;// na Provação, a experiência só é cobrada uma vez a cada 10 minutos
 function hitMe(m){if(dead)return;const d=Math.max(1,Math.round(m.m.atk*rnd(.7,1.15)*(P.hard?1.4:1)-defOf(P)));P.hp-=d;P.hit=hurt=now;pop(P,d,'#ff8d80');if(m.m.rg>1&&near(m,P)>1)shot(m,P,'#ff9c6b');
- if(P.hp<=0){P.hp=0;dead=now;P.deaths++;const l=Math.round(P.g*(P.hard?.2:.1));P.g-=l;W.sunk+=l;if(P.hard)P.xp=Math.max(0,P.xp-Math.round(need(P.lv)*.05));target=null;path=[];chase=false;goal=null;say('Você caiu e perdeu '+l+' moedas.',3500)}}
+ if(P.hp<=0){P.hp=0;dead=now;P.deaths++;const l=Math.round(P.g*(P.hard?.2:.1));P.g-=l;W.sunk+=l;if(P.hard&&now>hardT){hardT=now+6e5;P.xp=Math.max(0,P.xp-Math.round(need(P.lv)*.05))}target=null;path=[];chase=false;goal=null;say('Você caiu e perdeu '+l+' moedas.',3500)}}
 // ---------- Habilidades ----------
 const seen=r=>mobs.filter(m=>!m.dead&&near(m,P)<=r).sort((a,b)=>near(a,P)-near(b,P));
 function use(i){if(paused||dead||now<cd[i])return;const K=cl(P);
@@ -82,6 +84,14 @@ function questOf(i){if(i<QUEST.length){const[k,r,q,t]=QUEST[i],R=REGIONS[r],m=mk
 const questDone=()=>P.on&&P.qn>=questOf(P.q).q;
 function questTake(){P.on=true;P.qn=0}
 function questEnd(){const q=questOf(P.q);P.g+=q.g;P.q++;P.on=false;P.qn=0;gain(q.xp);return q}
+// Pedidos: uma criatura de uma das três regiões mais fortes que você já aguenta, com recompensa em material.
+function askOf(i){const l=REGIONS.map((r,j)=>j).filter(j=>REGIONS[j].lv[0]<=P.lv+1).slice(-3),r=l[i%l.length],R=REGIONS[r],a=[...new Set(R.mobs)];return{r,k:a[h2(i,5,91)*a.length|0],q:40+(h2(i,6,91)*31|0),n:0}}
+const askPay=e=>{const m=mk(e.k,REGIONS[e.r].lv[0]);return{g:Math.round(m.g[1]*e.q*.35),xp:Math.round(m.xp*e.q*.15),m:m.m,n:Math.round(e.q/6)}};
+const askDone=()=>!!P.pe&&P.pe.n>=P.pe.q;
+function askTake(){P.pe=askOf(P.pd)}
+function askEnd(){const e=P.pe,p=askPay(e);P.g+=p.g;P.inv[p.m]+=p.n;P.pd++;P.pe=null;gain(p.xp);return p}
+// O que o painel mostra: o que está pronto primeiro; senão a missão principal, a menos que ela ainda seja forte demais.
+function track(){const q=questOf(P.q),e=P.pe;if(askDone()&&!questDone())return{pe:true,done:true,k:e.k,n:e.n,q:e.q,R:REGIONS[e.r]};if(e&&!questDone()&&(!P.on||q.R.lv[0]>P.lv+1))return{pe:true,k:e.k,n:e.n,q:e.q,R:REGIONS[e.r]};return P.on?{done:P.qn>=q.q,k:q.k,n:P.qn,q:q.q,R:q.R}:null}
 // ---------- Bots ----------
 const LIVE=30,botFree=(x,y)=>walk(x,y)&&!wall(x,y);
 // Longe da pessoa as criaturas dormem paradas; ali os bots passam por elas em vez de ficar presos.
