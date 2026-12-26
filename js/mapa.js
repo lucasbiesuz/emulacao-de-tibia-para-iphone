@@ -23,27 +23,38 @@ function regAt(x,y){if(coast(x,y)<8){const u=x+(vn(x/13,y/13,1)-.5)*26,v=y+(vn(x
  return outer(Math.floor((x+(vn(x/11,y/11,3)-.5)*20)/CELL),Math.floor((y+(vn(x/11,y/11,4)-.5)*20)/CELL))}
 REGIONS.forEach((r,i)=>r.id='r'+i);
 const DENS={grass:.05,forest:.17,jungle:.16,rock:.05,swamp:.09,sand:.05,snow:.08,ash:.06,lava:.07},OB={grass:'tree',forest:'tree',jungle:'palm',rock:'rock',swamp:'dead',sand:'cactus',snow:'pine',ash:'rock',lava:'spike'};
+// Construções que dão cara a cada bioma
+const SIG={grass:'cart',forest:'lamp',jungle:'idol',rock:'totem',swamp:'tomb',sand:'obel',snow:'igloo',ash:'bones',lava:'altar'};
+const pageAt=new Map(),pageRing=new Set();function setPages(){pageAt.clear();pageRing.clear();PAGES.forEach((p,i)=>{pageAt.set(key(p.x,p.y),i);for(let j=0;j<25;j++)pageRing.add(key(p.x+j%5-2,p.y+(j/5|0)-2))})}setPages();
 function gen(x,y){if(Math.abs(x)>LIM||Math.abs(y)>LIM)return[null,null];
  const ci=cityAt(x,y,10+(vn(x/4,y/4,6)-.5)*2);if(ci>=0){const c=CITIES[ci],a=x-c.x,b=y-c.y;return['stone',a==4&&!b?'way':HOUSES.some(h=>h[0]==a&&h[1]==b)?'house':null]}
  const co=coast(x,y),r=regAt(x,y),rd=road.has(key(x,y));
  if(rd)return[co>0&&co<17?'wood':'road',null];
  if(co>0&&co<17)return[null,null];
  if(r.out){const d=Math.hypot(x-r.x,y-r.y);if(d<.5)return[r.b,'way'];if(d<3)return[r.b,null]}else if(Math.hypot(x-r.x,y-r.y)<3)return[r.b,null];
+ if(pageRing.has(key(x,y)))return[r.b,pageAt.has(key(x,y))?'ruin':null];
  const lake=vn(x/9,y/9,5);if(lake<({swamp:.27,jungle:.2,grass:.13,forest:.12,snow:.14}[r.b]||(r.out?.1:0)))return[r.b=='snow'?'ice':null,null];
  if((r.b=='rock'||r.b=='snow'||r.b=='ash')&&vn(x/5,y/5,7)>.71)return[r.b,'mont'];
  if(r.b=='lava'&&vn(x/5,y/5,8)>.74)return['magma',null];
- if(h2(x,y,11)<(r.out?.0016:.0006))return[r.b,'chest'];
+ if(h2(x,y,11)<(r.out?.0016:.0006))return[r.b,'chest'];if(h2(x,y,12)<.03&&vn(x/6,y/6,13)>.6)return[r.b,SIG[r.b]];
  return[r.b,h2(x,y,3)<DENS[r.b]*(.4+1.2*vn(x/7,y/7,10))?OB[r.b]:null]}
 // Cache em blocos de 32 × 32
 const CH=32,chunks=new Map();let ck=null,cc=null;let opened=new Set();
 function chunk(x,y){const k=key(x>>5,y>>5);if(k===ck)return cc;let c=chunks.get(k);if(!c){if(chunks.size>700)chunks.clear();const X=(x>>5)*CH,Y=(y>>5)*CH;c={g:[],o:[]};for(let j=0;j<CH;j++)for(let i=0;i<CH;i++){const[g,o]=gen(X+i,Y+j);c.g.push(g);c.o.push(o)}chunks.set(k,c)}ck=k;cc=c;return c}
 const at=(x,y)=>chunk(x,y).g[(y&31)*CH+(x&31)],ob=(x,y)=>{const o=chunk(x,y).o[(y&31)*CH+(x&31)];return o=='chest'&&opened.has(key(x,y))?null:o};
 const walk=(x,y)=>{const g=at(x,y);return!!g&&g!='magma'&&!ob(x,y)&&!npcAt.has(key(x,y))};
-function flood(x,y,max){const d=new Map([[key(x,y),0]]),q=[[x,y]];for(let i=0;i<q.length;i++){const[a,b]=q[i],v=d.get(key(a,b));if(v>=max)continue;for(const[u,w]of D4){const k=key(a+u,b+w);if(!d.has(k)&&walk(a+u,b+w)){d.set(k,v+1);q.push([a+u,b+w])}}}return d}
+// Distâncias a pé em volta de um ponto, numa janela de números (rápido o bastante para recalcular a cada passo)
+class Near{constructor(x,y,r){this.x=x-r;this.y=y-r;this.w=2*r+1;this.d=new Int16Array(this.w*this.w).fill(-1);this.size=0}
+ at(x,y){const i=x-this.x,j=y-this.y;if(i<0||j<0||i>=this.w||j>=this.w)return undefined;const v=this.d[j*this.w+i];return v<0?undefined:v}
+ get(k){const a=k%65536;return this.at(a-32768,(k-a)/65536-32768)}has(k){return this.get(k)!==undefined}}
+const FQ=new Int32Array(300*300);
+function flood(x,y,max){const f=new Near(x,y,max),w=f.w,d=f.d;let n=0;d[max*w+max]=0;FQ[n++]=max*w+max;for(let i=0;i<n;i++){const k=FQ[i],v=d[k];if(v>=max)continue;const a=k%w,b=(k-a)/w;for(let s=0;s<4;s++){const u=a+D4[s][0],t=b+D4[s][1],q=t*w+u;if(d[q]<0&&walk(f.x+u,f.y+t)){d[q]=v+1;FQ[n++]=q}}}f.size=n;return f}
 // Bússola dos bots: distância de cada casa do continente até uma cidade ou região
 const GN=320,GO=160,gi=(x,y)=>x<-GO||y<-GO||x>=GO||y>=GO?-1:(y+GO)*GN+x+GO;let grid=null;const flows={};
 function flow(id){if(flows[id])return flows[id];if(!grid){grid=new Uint8Array(GN*GN);for(let y=0;y<GN;y++)for(let x=0;x<GN;x++)grid[y*GN+x]=walk(x-GO,y-GO)?1:0}
  const f=new Uint16Array(GN*GN).fill(65535),p=pt(id),q=new Int32Array(GN*GN);let n=0;q[n++]=gi(p.x,p.y);f[q[0]]=0;for(let i=0;i<n;i++){const k=q[i],x=k%GN;for(const e of[x<GN-1?k+1:-1,x?k-1:-1,k+GN,k-GN])if(e>=0&&e<GN*GN&&grid[e]&&f[e]==65535){f[e]=f[k]+1;q[n++]=e}}return flows[id]=f}
+// Baú aberto vira chão: avisa a bússola
+function openTile(x,y){opened.add(key(x,y));const k=gi(x,y);if(!grid||k<0)return;grid[k]=1;for(const id in flows){const f=flows[id];f[k]=Math.min(65535,1+Math.min(...D4.map(([a,b])=>f[gi(x+a,y+b)]??65535)))}}
 const reachable=(x,y)=>{const i=gi(x,y);return i<0||Math.hypot(x,y)>150||flow('c0')[i]<65535};
 const ROSA=['leste','sudeste','sul','sudoeste','oeste','noroeste','norte','nordeste'];
 const toward=(a,b)=>`${Math.round(Math.hypot(b.x-a.x,b.y-a.y))} casas a ${ROSA[(Math.round(Math.atan2(b.y-a.y,b.x-a.x)/(Math.PI/4))+8)%8]}`;

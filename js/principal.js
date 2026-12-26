@@ -10,7 +10,7 @@ cv.onpointermove=e=>{if(hold&&hold.id==e.pointerId){hold.clientX=e.clientX;hold.
 const spotOf=e=>[Math.floor((e.clientX+ex(P)*T+T/2-VW/2)/T),Math.floor((e.clientY+ey(P)*T+T/2-VH*.46)/T)];
 function press(e){const[x,y]=spotOf(e);
  const m=mobAt(x,y)||mobAt(x,y+1)||mobs.find(m=>!m.dead&&Math.hypot(m.x-x,m.y-y)<1.1);if(m){target=m;chase=true;path=[];goal=null;return}
- chase=false;if(ob(x,y)=='chest'||ob(x,y+1)=='chest'){const cyy=ob(x,y)=='chest'?y:y+1,w=D4.map(([a,b])=>[x+a,cyy+b]).filter(p=>walk(...p)).map(p=>near(P,{x:p[0],y:p[1]})?route(...p):[[P.x,P.y]]).filter(q=>q.length).sort((a,b)=>a.length-b.length)[0];if(w){path=[...w.filter(p=>p[0]!=P.x||p[1]!=P.y),[x,cyy]];goal=null}return}
+ chase=false;const hot=o=>o=='chest'||o=='ruin';if(hot(ob(x,y))||hot(ob(x,y+1))){const cyy=hot(ob(x,y))?y:y+1,w=D4.map(([a,b])=>[x+a,cyy+b]).filter(p=>walk(...p)).map(p=>near(P,{x:p[0],y:p[1]})?route(...p):[[P.x,P.y]]).filter(q=>q.length).sort((a,b)=>a.length-b.length)[0];if(w){path=[...w.filter(p=>p[0]!=P.x||p[1]!=P.y),[x,cyy]];goal=null}return}
  const n=NPC.find(n=>n.x==x&&(n.y==y||n.y==y+1));if(n){if(near(n,P)<=1)return onTalk(n);const w=D4.map(([a,b])=>[n.x+a,n.y+b]).filter(p=>walk(...p)).map(p=>[p,route(...p)]).filter(q=>q[1].length).sort((a,b)=>a[1].length-b[1].length)[0];if(w){goal={x:w[0][0],y:w[0][1],npc:n};path=w[1]}return}
  if(walk(x,y)){path=route(x,y);goal={x,y}}}
 const KM={arrowup:'w',arrowdown:'s',arrowleft:'a',arrowright:'d'},kk=e=>KM[e.key.toLowerCase()]||e.key.toLowerCase();
@@ -18,14 +18,14 @@ addEventListener('keydown',e=>{const k=kk(e);if(k=='escape'&&paused)return hide(
 addEventListener('keyup',e=>{keys[kk(e)]=0});addEventListener('blur',()=>keys={});
 // ---------- Salvar e carregar ----------
 const pick=(o,ks)=>Object.fromEntries(ks.map(k=>[k,o[k]]));
-const PK=Object.keys(fresh()),BK=['id','n','cls','r','c','lv','xp','g','w','a','tea','hp','inv','sold','bel','am','hat','sk'];
+const PK=Object.keys(fresh()),BK=['id','n','cls','r','c','lv','xp','g','w','a','tea','hp','inv','sold','bel','am','hat','sk','pf'];
 const pack=()=>({v:1,ts:Date.now(),P:pick(P,PK),bots:bots.map(b=>{const o=pick(b,BK);o.bel=o.bel.map(v=>+v.toFixed(2));o.xp=Math.round(o.xp);o.hp=Math.round(o.hp);return o}),book,W,oid});
 onSave=()=>{try{localStorage.setItem(SAVE,JSON.stringify(pack()))}catch{}};
 // Código para levar o personagem a outro navegador. Tudo que chega é conferido campo a campo.
 const exportCode=()=>btoa(JSON.stringify({...pick(P,PK),ways:P.ways.map(w=>[w.x,w.y]),seen:P.seen}).replace(/[\u0080-\uffff]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0')));
 function importCode(t){try{const o=JSON.parse(atob(t.replace(/\s/g,''))),f=fresh(),int=(v,a,b)=>{v=Math.floor(Number(v));if(!Number.isFinite(v))throw 0;return clamp(v,a,b)},ar=v=>Array.isArray(v)?v:[];
- for(const[k,a,b]of[['x',-LIM,LIM],['y',-LIM,LIM],['cls',0,3],['lv',1,9999],['xp',0,1e12],['g',0,1e12],['w',0,999],['a',0,999],['tea',0,99999],['hp',1,1e6],['mp',0,1e6],['q',0,1e6],['qn',0,999],['kills',0,1e9],['deaths',0,1e9],['far',0,99999]])f[k]=int(o[k],a,b);
- f.on=!!o.on;f.inv=GOODS.map((_,i)=>int(ar(o.inv)[i]??0,0,1e9));f.seen=ar(o.seen).filter(s=>typeof s=='string'&&/^[cr\d,-]{1,20}$/.test(s));f.open=ar(o.open).filter(Number.isSafeInteger).slice(-1500);f.party=[...new Set(ar(o.party).map(v=>int(v,0,NBOTS-1)))].slice(0,PARTY);
+ for(const[k,a,b]of[['x',-LIM,LIM],['y',-LIM,LIM],['cls',0,3],['lv',1,9999],['xp',0,1e12],['g',0,1e12],['w',0,999],['a',0,999],['tea',0,99999],['hp',1,1e6],['mp',0,1e6],['q',0,1e6],['qn',0,999],['kills',0,1e9],['deaths',0,1e9],['far',0,99999],['sk',0,3],['hat',0,5],['ti',-1,TITLES.length-1]])f[k]=int(o[k]??f[k],a,b);
+ f.on=!!o.on;f.hard=!!o.hard;f.nm=cleanName(o.nm||'');for(const[k,n]of[['pages',PAGES.length],['bosses',PAGES.length],['won',TITLES.length]])f[k]=[...new Set(ar(o[k]).map(v=>int(v,0,n-1)))];f.inv=GOODS.map((_,i)=>int(ar(o.inv)[i]??0,0,1e9));f.seen=ar(o.seen).filter(s=>typeof s=='string'&&/^[cr\d,-]{1,20}$/.test(s));f.open=ar(o.open).filter(Number.isSafeInteger).slice(-1500);f.party=[...new Set(ar(o.party).map(v=>int(v,0,NBOTS-1)))].slice(0,PARTY);
  f.home=[int(ar(o.home)[0]??0,-LIM,LIM),int(ar(o.home)[1]??0,-LIM,LIM)];for(const w of ar(o.ways)){const x=int(ar(w)[0],-LIM,LIM),y=int(ar(w)[1],-LIM,LIM);if(ob(x,y)=='way'){const c=cityAt(x,y);f.ways.push({n:c>=0?CITIES[c].n:regAt(x,y).n,x,y})}}
  if(!walk(f.x,f.y))[f.x,f.y]=[0,0];f.hp=Math.min(f.hp,mhp(f));f.mp=Math.min(f.mp,mmp(f));return f}catch{return null}}
 // Quem jogava a versão anterior mantém nível, moedas e equipamento, e só escolhe a classe.

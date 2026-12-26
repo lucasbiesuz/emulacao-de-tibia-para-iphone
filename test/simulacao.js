@@ -10,6 +10,7 @@ assert.equal(new Set(bots.map(b=>b.n)).size,200);
 if(part=='mapa'){
 // mapa: tudo do continente se alcança a pé a partir da capital
 [...CITIES.map((c,i)=>'c'+i),...REGIONS.map((r,i)=>'r'+i)].forEach(id=>{const p=pt(id);assert(walk(p.x,p.y),id+' bloqueado');assert(flow('c0')[gi(p.x,p.y)]<65535,id+' isolado')});
+PAGES.forEach((p,i)=>{assert.equal(ob(p.x,p.y),'ruin');assert(walk(p.x,p.y+1)&&walk(p.x+1,p.y+1),'página '+i+' cercada');if(i<10){assert.equal(regAt(p.x,p.y),REGIONS[i]);assert(flow('c0')[gi(p.x,p.y+1)]<65535,'página '+i+' isolada')}else assert(flood([-15,188,-10,-188][i-10],[-188,30,188,0][i-10],100).at(p.x,p.y+1)!==undefined,'página '+i+' isolada')});
 let land=0,cut=0;for(let y=-150;y<150;y++)for(let x=-150;x<150;x++)if(Math.hypot(x,y)<110&&walk(x,y)){land++;if(!reachable(x,y))cut++}log('continente:',land,'casas,',(cut/land*100).toFixed(1)+'% isoladas, em',Date.now()-T0,'ms');
 for(const[x,y]of[[-15,-188],[188,30],[-10,188],[-188,0]]){assert(walk(x,y));let f=flood(x,y,120);assert(f.size>4000,'saída fechada');assert(regAt(x,y).out)}
 for(const x of[1000,9000,31000])log('a',x,'casas:',regAt(x,300).n,'nível',regAt(x,300).lv.join('-'));
@@ -28,6 +29,8 @@ if(part=='classes')for(const[r,lv,g]of[[0,1,0],[3,11,2],[8,31,5]])for(const pt o
 if(part=='economia'){P={...fresh(),cls:0};still(P);W=newWorld();book=[];bots=Array.from({length:NBOTS},(_,i)=>newBot(i));dead=0;row('início');for(let i=0;i<30;i++)awayMinute(i);ok();row('30 min fora');
 placeBots();reset();let kills=0;const f0=botGain;botGain=(b,m)=>{kills++;return f0(b,m)};const a=Date.now();for(let j=0;j<12000;j++)tick(50);ok();row('10 min vivo');
 log('abates por bot por minuto:',(kills/2000).toFixed(2),'| custo por tick:',((Date.now()-a)/12000).toFixed(3),'ms | criaturas ativas',mobs.length);
+P.lv=30;paused=true;for(let j=0;j<36000;j++)tick(200);const idos={};botGain=(b,m)=>{idos[b.id]=1;return f0(b,m)};for(let j=0;j<18000;j++)tick(200);const ocioso=NBOTS-Object.keys(idos).length;log('após 2 h, bots sem caçar por 1 h:',ocioso);assert(ocioso<25,'bots parados');
+P.lv=4;P.home=[96,31];assert.deepEqual([...wakeAt()],[4,1]);P.lv=20;assert.equal(wakeAt()[0],96);
 for(const lv of[5,15,25,35]){P.lv=lv;const n0=W.trades,t=Date.now();for(let i=0;i<480;i++)awayMinute(i);ok();row('+8 h, nv '+lv);assert(W.trades-n0>1000,'mercado parou')}}
 `,{part:process.argv[2],log:console.log,assert,Date,Math,console});
 console.log(process.argv[2]+': tudo certo')}

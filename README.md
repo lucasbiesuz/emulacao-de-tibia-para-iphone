@@ -32,6 +32,16 @@ Nome, arte, mapa, criaturas e textos são próprios. É um jogo independente, se
 
 Quatro estradas cruzam o mar. Depois delas o terreno é gerado conforme você anda, com 9 biomas, nomes próprios, baús, anciões e marcos de viagem; o nível sobe 1 a cada 9 casas. O limite técnico é de 32.000 casas para cada lado (cerca de 4 bilhões de casas). Depois das 10 missões principais, os contratos são gerados sem fim.
 
+## História e exploração
+
+Alguém desenha o mundo toda noite, e ele não para de crescer. São 10 capítulos, contados pelos guias das cidades, e 14 **páginas do Cartógrafo** escondidas em ruínas: uma por região e quatro além do mar, cada uma com um guardião próprio. O diário guarda tudo. Depois disso, contratos sem fim levam cada vez mais longe.
+
+Há 12 títulos para conquistar, aparência e nome editáveis e a **Provação**, um modo mais difícil: criaturas batem 40% mais forte, experiência e moedas rendem 30% a mais, e cair custa mais caro.
+
+## Perfis dos bots
+
+São 25 de cada, com escolhas, tempo de cidade e falas diferentes: competitivo, criativo, fã de história, colecionador de equipamento, amante de desafio, explorador, comerciante (compra barato e revende) e social. O fã de história indica ruínas reais e o explorador indica baús reais perto de você.
+
 ## Controles
 
 | Ação | Celular e tablet | Computador |
@@ -56,6 +66,7 @@ Não há etapa de build nem dependências.
 ```
 python3 -m http.server 8000    # abra http://localhost:8000
 node test/simulacao.js         # testa mapa, classes e economia em paralelo
+node test/jogadores.js 24      # 8 perfis jogam 24 h simuladas cada (cerca de 20 min em 4 núcleos)
 ```
 
 ## Como a economia funciona
@@ -64,7 +75,7 @@ node test/simulacao.js         # testa mapa, classes e economia em paralelo
 - **Livro de ofertas:** quem anuncia deixa moedas ou material retidos. Uma ordem casa com a melhor oferta, no preço de quem anunciou primeiro.
 - **Preço dos bots:** cada bot tem um preço próprio por material. Não vendeu, baixa 7%; não conseguiu comprar, sobe 7%.
 - **Escolha de caça:** o bot vai aonde rende mais, somando moedas, experiência e material a preço de mercado.
-- **Ritmo:** a experiência dos bots se ajusta ao seu nível (de 0,1× a 2,5×), para o mundo evoluir junto com você.
+- **Ritmo:** a experiência dos bots se ajusta ao seu nível (de 0,1× a 20×), para o mundo evoluir junto com você.
 
 ## Arquivos
 

@@ -1,5 +1,5 @@
 // Guarda o jogo inteiro no aparelho. Ao mudar qualquer arquivo, aumente a versão.
-const V='infinda-1',F=['./','index.html','manifest.json','css/jogo.css','icons/icon-180.png','icons/icon-512.png',
+const V='infinda-2',F=['./','index.html','manifest.json','css/jogo.css','icons/icon-180.png','icons/icon-512.png',
  ...['dados','mapa','economia','mundo','desenho','janelas','principal'].map(f=>`js/${f}.js`),
  ...['londrina-400','londrina-900','nunito-500','nunito-800'].map(f=>`fonts/${f}.woff2`)];
 addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(F)).then(()=>skipWaiting())));

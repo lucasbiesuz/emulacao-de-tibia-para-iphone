@@ -35,8 +35,9 @@ const MOB={
  dragao:{n:'Dragão',hp:1.6,atk:1.15,rg:3,m:7,sp:560,xp:1.7,k:1.25},
  diabrete:{n:'Diabrete',hp:.8,atk:1.1,rg:3,m:8,sp:430,dark:1},
  demonio:{n:'Demônio',hp:1.7,atk:1.2,rg:1,m:8,sp:500,dark:1,xp:1.6,k:1.2}};
-function mk(k,lv,boss){const b=MOB[k],e=boss?6:1,c=.9*lv;return{k,lv,boss,n:(boss?'Ancião: ':'')+b.n,hp:Math.round((14+13*lv)*b.hp*e),atk:(4+2.4*lv)*b.atk*(boss?1.25:1),def:lv*.4,
- xp:Math.round((8+4*lv+.35*lv*lv)*(b.xp||1)*(boss?8:1)),g:[Math.round((1+c*.5)*e),Math.round((2+c*1.4)*e)],m:b.m,drop:boss?1:.34,rg:b.rg,sp:b.sp,dark:b.dark}}
+function mk(k,lv,boss){// boss: verdadeiro ou o nome do guardião
+ const b=MOB[k],e=boss?6:1,c=.9*lv;return{k,lv,boss,n:typeof boss=='string'?boss:(boss?'Ancião: ':'')+b.n,hp:Math.round((14+13*lv)*b.hp*e),atk:(4+2.4*lv)*b.atk*(boss?1.25:1),def:lv*.4,
+ xp:Math.round((8+4*lv+.35*lv*lv)*(b.xp||1)*(boss?5:1)),g:[Math.round((1+c*.5)*e),Math.round((2+c*1.4)*e)],m:b.m,drop:boss?1:.34,rg:b.rg,sp:b.sp,dark:b.dark}}
 // ---------- Continente: x cresce para leste, y para sul, a capital fica em 0,0 ----------
 const CITIES=[
  {n:'Pedralva',x:0,y:0,guia:'Aurélia',loja:'Tobias'},
@@ -53,8 +54,8 @@ const REGIONS=[
  {n:'Charneca dos Mortos',x:-60,y:56,b:'swamp',lv:[15,19],mobs:['esqueleto','esqueleto','espectro'],c:4},
  {n:'Deserto de Solarque',x:74,y:52,b:'sand',lv:[18,23],mobs:['escorpiao','mumia'],c:2},
  {n:'Picos Gelados',x:-42,y:-92,b:'snow',lv:[22,27],mobs:['alvo','gigante'],c:1},
- {n:'Ninho dos Dragões',x:92,y:-40,b:'ash',lv:[28,34],mobs:['dragao'],c:2,boss:'dragao'},
- {n:'Fenda Rubra',x:52,y:98,b:'lava',lv:[34,42],mobs:['diabrete','demonio'],c:3,boss:'demonio'}];
+ {n:'Ninho dos Dragões',x:92,y:-40,b:'ash',lv:[28,34],mobs:['dragao'],c:2},
+ {n:'Fenda Rubra',x:52,y:98,b:'lava',lv:[34,42],mobs:['diabrete','demonio'],c:3}];
 const ROADS=[['c0','c1'],['c0','c2'],['c0','c3'],['c0','c4'],['c0','r1'],['r1','r3'],['r3','r8'],['c2','r8'],['c2','r6'],['c3','r2'],['r2','r9'],['r6','r9'],['c4','r4'],['c4','r5'],['c3','r5'],['c1','r7'],['c0','r0'],
  ['c1',[-15,-190]],['c2',[190,30]],['c3',[-10,190]],['c4',[-190,0]]];// as 4 últimas saem do continente
 // Fora do continente cada bioma tem seus moradores; o nível cresce 1 a cada 9 casas de distância.
@@ -62,31 +63,65 @@ const WILD={grass:['lobo','goblin','orc'],jungle:['serpente','goblin'],rock:['or
 const CELL=64;
 // ---------- Equipamento: nome por classe, valor, moedas, material, quantidade ----------
 const WNAME=[['Espada gasta','Espada de ferro','Machado orc','Lâmina rúnica','Montante de gelo'],['Cajado torto','Cajado de cobre','Cetro de presa','Orbe ancestral','Cetro glacial'],['Arco simples','Arco curto','Arco de presa','Arco longo rúnico','Arco glacial'],['Bastão velho','Maça de cobre','Maça de presa','Relicário','Cálice glacial']];
-const GEAR={w:[[8],[14,80,1,12],[22,260,3,20],[32,700,5,28],[46,1600,6,36]],
- a:[[1],[5,70,0,10],[10,240,2,18],[17,650,4,30],[26,1500,7,24]]};
+const GEAR={w:[[8],[14,100,1,14],[22,600,3,34],[32,3000,5,60],[46,10000,6,90]],
+ a:[[1],[5,80,0,12],[10,500,2,30],[17,2500,4,55],[26,9000,7,70]]};
 const ANAME=['Túnica simples','Traje de couro','Traje de peçonha','Traje élfico','Traje de dragão'];
-// ---------- Missões: depois da décima, contratos gerados sem fim ----------
+// ---------- História ----------
+// Missões principais: criatura, região, quantidade, começo, desfecho. Depois da décima, contratos gerados sem fim.
 const QUEST=[
- ['lobo',0,8,'Os lobos chegaram perto demais das casas. Afaste a matilha nos campos ao sul.'],
- ['goblin',1,12,'Goblins roubaram a carga da estrada. As covas deles ficam a nordeste.'],
- ['serpente',2,12,'A selva perto de Cajumar está tomada por serpentes. Os pescadores não saem mais.'],
- ['orc',3,15,'Tambores na serra ao norte. Quebre a vanguarda orc antes que ela desça.'],
- ['elfo',4,15,'As sentinelas do bosque atacam qualquer viajante. Abra passagem até Ramagem.'],
- ['esqueleto',5,18,'Os mortos da charneca voltaram a andar. Devolva o descanso a eles.'],
- ['mumia',6,18,'As tumbas do deserto se abriram. Feche-as do jeito difícil.'],
- ['gigante',7,18,'Gigantes bloqueiam a subida dos picos. Geada Alta está sem mantimentos.'],
- ['dragao',8,10,'As cinzas já caem sobre Solarque. Entre no ninho e volte inteiro.'],
- ['demonio',9,12,'A Fenda Rubra se abriu. Ninguém voltou de lá. Leve um grupo.']];
+ ['lobo',0,8,'Os lobos chegaram perto demais das casas. Afaste a matilha nos campos ao sul.','Os lobos não vinham caçar. Fugiam. Um deles trazia no pelo uma mancha de tinta preta que não sai com água.'],
+ ['goblin',1,12,'Goblins roubaram a carga da estrada. As covas deles ficam a nordeste.','Entre a carga havia um mapa de Pedralva com ruas que ainda não existem. A tinta estava fresca.'],
+ ['serpente',2,12,'Em Cajumar os pescadores juram que a praia cresceu numa noite. Agora a selva está tomada por serpentes.','As serpentes nasceram já adultas, todas iguais, como cópias do mesmo desenho. Alguém está desenhando a selva.'],
+ ['orc',3,15,'Tambores na serra ao norte. Quebre a vanguarda orc antes que ela desça.','Os orcs batem tambor para manter a montanha acordada. Dizem que, quando ela dorme, muda de lugar.'],
+ ['elfo',4,15,'As sentinelas do bosque atacam qualquer viajante. Descubra o que elas guardam perto de Ramagem.','Elas guardavam uma régua do tamanho de um homem. Os elfos a chamam de Primeira Medida e têm medo de quem a perdeu.'],
+ ['esqueleto',5,18,'Os mortos da charneca voltaram a andar, todos na mesma direção: para fora do mapa.','Os mortos foram agrimensores. Ainda tentam medir o mundo para o seu antigo mestre, o Cartógrafo.'],
+ ['mumia',6,18,'As tumbas do deserto se abriram. Samira acredita que o nome do Cartógrafo está em uma delas.','O nome foi raspado de todas as paredes. Sobrou uma frase: enquanto ele desenhar, não haverá fim.'],
+ ['gigante',7,18,'Os gigantes descem dos picos com medo de algo branco e sem forma. Geada Alta está sem mantimentos.','Acima do último pico não há céu, só papel em branco. Os gigantes viram o mundo antes de ser desenhado.'],
+ ['dragao',8,10,'Os dragões queimam a borda do mundo toda noite. Descubra o motivo e volte inteiro.','Os dragões não são inimigos do mundo. Queimam a borda para que ela pare de crescer. Estão perdendo.'],
+ ['demonio',9,12,'A Fenda Rubra é o tinteiro do Cartógrafo. Os demônios são o que transborda. Leve um grupo.','No fundo da fenda há uma mesa, uma pena e uma cadeira vazia, ainda quente. Ele saiu para ver o que desenhou. Procure além do mar.']];
+// Páginas do Cartógrafo: uma ruína por região, com um guardião ao lado, e quatro além do mar.
+const PAGES=[
+ {x:-15,y:41,b:'Presa Velha',t:'Comecei com um campo e uma cidade, para ter onde descansar os olhos. Não assinei. Achei que terminaria antes do jantar.'},
+ {x:20,y:-8,b:'Rei Sem Trono',t:'Um borrão ganhou pernas e roubou meu lápis. Deixei. Os goblins são o único erro que me fez rir.'},
+ {x:0,y:68,b:'Mãe das Voltas',t:'Desenhei uma serpente e gostei tanto que a repeti. É assim que se estraga uma selva.'},
+ {x:50,y:-80,b:'Tambor-de-Ferro',t:'Mudei a serra de lugar três vezes. Na quarta, alguém lá de baixo começou a bater tambor. Eles perceberam.'},
+ {x:-58,y:-35,b:'Guarda da Régua',t:'Perdi minha régua no bosque. Desde então nenhuma distância é exata, e as viagens demoram o que querem.'},
+ {x:-80,y:55,b:'Último Agrimensor',t:'Meus ajudantes pediram para parar. Eu disse: só mais uma légua. Continuam medindo, mesmo sem carne nos dedos.'},
+ {x:90,y:64,b:'Escriba Selado',t:'Raspei meu nome das paredes. Quem tem nome pode ser chamado de volta, e eu ainda não terminei.'},
+ {x:-42,y:-112,b:'Pai do Inverno',t:'Aqui acabou a tinta azul. Deixei branco e chamei de neve. Ninguém reclamou.'},
+ {x:107,y:-53,b:'Apaga-Bordas',t:'Os dragões queimam as margens toda noite. De manhã eu as refaço, um pouco mais longe. É quase uma amizade.'},
+ {x:72,y:97,b:'O Transbordo',t:'O tinteiro virou. O que saiu dele tem chifres e me chama de pai. Fechei a porta e fui ver o mar.'},
+ {x:-15,y:-216,b:'Vigia do Norte',t:'Além do mar pensei em escrever FIM. A pena não obedeceu. Escreveu outra colina.'},
+ {x:215,y:31,b:'Vigia do Leste',t:'Se você lê isto, alguém entrou no desenho. Não era o plano. É a melhor parte dele.'},
+ {x:-10,y:215,b:'Vigia do Sul',t:'Entendi tarde: o mundo não cresce porque eu desenho. Cresce porque alguém continua andando.'},
+ {x:-215,y:0,b:'Vigia do Oeste',t:'Deixo a pena na próxima colina. Se não a encontrar, ande mais um pouco. Ela sempre está um pouco adiante.'}];
+// ---------- Títulos ----------
+const TITLES=[
+ ['Andarilho','Descubra 8 lugares',p=>[p.seen.length,8]],['Viajante do Fim','Chegue a 400 casas do centro',p=>[p.far,400]],['Sem Fronteiras','Descubra 40 lugares',p=>[p.seen.length,40]],
+ ['Leitor','Encontre 5 páginas',p=>[p.pages.length,5]],['Herdeiro da Pena','Encontre as 14 páginas',p=>[p.pages.length,14]],['Voz das Cidades','Termine as 10 missões principais',p=>[Math.min(p.q,10),10]],['Contratado','Termine 30 missões',p=>[p.q,30]],
+ ['Caça-Guardiões','Vença 5 guardiões diferentes',p=>[p.bosses.length,5]],['Quebra-Vigias','Vença os 14 guardiões',p=>[p.bosses.length,14]],['Implacável','Vença 1.000 criaturas',p=>[p.kills,1000]],['Provado','Chegue ao nível 15 na Provação',p=>[p.hard?p.lv:0,15]],['Mestre de Ofício','Reforce arma e roupa além do quinto nível',p=>[Math.min(p.w,p.a),5]]];
+// ---------- Perfis de jogador: 25 bots de cada ----------
+// caca: como escolhe a região; fica: duração da caçada; vila: tempo na cidade
+const PERF=[
+ {n:'Competitivo',caca:'topo',fica:1.4,vila:.6,f:['Quem me alcança no ranking?','Só paro no próximo nível']},
+ {n:'Criativo',caca:'livre',fica:.7,vila:1.6,f:['Troquei a cor da roupa hoje','Essa vista merecia um quadro']},
+ {n:'Fã de história',caca:'livre',fica:.9,vila:1.2,f:['Quem será o Cartógrafo?','Falta uma página para eu entender']},
+ {n:'Colecionador de equipamento',caca:'material',fica:1.1,vila:1,f:['Esse conjunto ainda vai ficar completo','Cada reforço conta']},
+ {n:'Amante de desafio',caca:'acima',fica:1,vila:.8,f:['Fácil demais por aqui','Caí duas vezes e vou voltar']},
+ {n:'Explorador',caca:'livre',fica:.5,vila:.6,f:['Já foi além do mar?','Sempre tem mais uma colina']},
+ {n:'Comerciante',caca:'lucro',fica:.6,vila:4,f:['Compro barato, vendo justo','O preço conta a história do dia']},
+ {n:'Social',caca:'lucro',fica:.9,vila:2,f:['Alguém quer companhia?','Em grupo é mais divertido']}];
 const NOMES=['Juca','Naia','Tião','Zefa','Caíque','Lia','Beto','Rosa','Davi','Mel','Iuri','Cida','Nando','Bia','Otto','Duda','Ravi','Sol','Téo','Gil'];
 const APELIDOS=['da Serra','Andarilho','Corvo','da Barra','Cinza','Brisa','Trovão','Sal','Coral','Farol'];
 // ---------- Fórmulas ----------
-const need=l=>Math.round(50*l**1.9),cl=e=>CLS[e.cls||0];
+// Evolução lenta: cada nível pede bem mais que o anterior (nível 10 em horas, nível 30 em dias).
+const need=l=>Math.round(55*l**2.9),cl=e=>CLS[e.cls||0];
 const mhp=e=>Math.round((60+15*e.lv)*cl(e).hp),mmp=e=>30+6*e.lv;
 // Depois do quinto nível, cada reforço soma +3 de ataque ou +2 de defesa, sem limite.
 const gearVal=(k,t)=>t<5?GEAR[k][t][0]:GEAR[k][4][0]+(t-4)*(k=='w'?3:2);
 const gearName=(e,k,t=e[k])=>{const l=k=='w'?WNAME[e.cls||0]:ANAME;return t<5?l[t]:l[4]+' +'+(t-4)};
 const atkOf=e=>(gearVal('w',e.w)+2*e.lv)*cl(e).atk,defOf=e=>(gearVal('a',e.a)+e.lv*.5)*cl(e).def*(e.buff>now?2:1);
 function nextUp(e,k){const t=e[k]+1,n=gearName(e,k,t),v=gearVal(k,t);if(t<5){const[,c,m,q]=GEAR[k][t];return{n,v,c,m,q}}
- const r=t-4;return{n,v,c:Math.round(900*1.25**r),m:(r*2+(k=='w'?1:0)+(e.id||0))%GOODS.length,q:30+r*6}}
+ const r=t-4;return{n,v,c:Math.round(6000*1.2**r),m:(r*2+(k=='w'?1:0)+(e.id||0))%GOODS.length,q:70+r*12}}
 const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),any=l=>l[Math.random()*l.length|0];
 let now=0;

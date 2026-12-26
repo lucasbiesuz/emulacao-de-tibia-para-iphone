@@ -19,16 +19,19 @@ function place(who,g,s,q,p,rest=true){const a=acct(who);p=Math.max(1,Math.round(
  if(left&&rest)book.push({id:oid++,w:who,g,s,q:left,q0:left,p});else if(left){if(s=='s')a.inv[g]+=left;else a.g+=left*p}
  return q-left}
 function cancel(o){const a=acct(o.w);if(o.s=='s')a.inv[o.g]+=o.q;else a.g+=o.q*o.p;book=book.filter(x=>x!=o)}
+// Bolsa cheia: 40 itens, sem contar o material guardado para o próximo equipamento
+const full=b=>{const u=nextUp(b,want(b));return b.inv.reduce((s,n)=>s+n,0)-Math.min(b.inv[u.m],u.q)>=40};
 const canUp=(e,k)=>{const u=nextUp(e,k);return e.g>=u.c&&e.inv[u.m]>=u.q};
 function upgrade(e,k){if(!canUp(e,k))return false;const u=nextUp(e,k);e.g-=u.c;e.inv[u.m]-=u.q;e[k]++;W.sunk+=u.c;return true}
-const floorP=g=>Math.max(1,Math.floor(GOODS[g].p*.3));// piso: a loja compra qualquer material
+const floorP=g=>Math.max(1,Math.floor(GOODS[g].p*.5));// piso: a loja compra qualquer material
 function buyTea(e,n){n=Math.min(n,Math.floor(e.g/TEA));if(n<=0)return 0;e.g-=n*TEA;e.tea+=n;W.sunk+=n*TEA;return n}
-const want=b=>b.w<=b.a?'w':'a';
+const want=b=>b.w<=b.a?'w':'a',pf=b=>PERF[b.pf??b.id%8];
 // Visita do bot à vila: revê preços, melhora equipamento, vende sobra e compra o que falta.
 function town(b){const mine=book.filter(o=>o.w==b.id);
  for(const o of mine){const sold=o.q<o.q0;b.bel[o.g]=clamp(b.bel[o.g]*(o.s=='s'?(sold?1:.93):(sold?1:1.07)),floorP(o.g),GOODS[o.g].p*15);cancel(o)}
  for(let g=0;g<GOODS.length;g++)if(b.sold[g]){b.bel[g]=clamp(b.bel[g]*1.03,1,GOODS[g].p*15);b.sold[g]=0}
  while(upgrade(b,want(b)));
+ if(pf(b).n=='Comerciante')for(let g=0;g<GOODS.length;g++){const h=W.hist[g],m=h.reduce((s,v)=>s+v,0)/h.length,o=best(g,'s')[0];if(o&&o.w!=b.id&&o.p<m*.85&&b.g>o.p*20){place(b.id,g,'b',Math.min(12,o.q),o.p,false);b.bel[g]=Math.max(b.bel[g],m)}}// revenda
  buyTea(b,4-b.tea);const u=nextUp(b,want(b)),miss=u.q-b.inv[u.m];
  for(let g=0;g<GOODS.length;g++){const spare=b.inv[g]-(g==u.m?u.q:0);if(spare<=0)continue;const p=b.bel[g];
   if(p<=floorP(g)+.5){b.inv[g]-=spare;b.g+=spare*floorP(g);W.sunk-=spare*floorP(g)}
@@ -39,16 +42,17 @@ function town(b){const mine=book.filter(o=>o.w==b.id);
 function sample(){for(let g=0;g<GOODS.length;g++){const h=W.hist[g];h.push(W.last[g]);if(h.length>60)h.shift()}}
 const money=()=>P.g+bots.reduce((s,b)=>s+b.g,0)+book.reduce((s,o)=>s+(o.s=='b'?o.q*o.p:0),0);
 // O ganho de xp do bot se ajusta ao nível da pessoa, para o mundo evoluir junto. am dá a cada bot um ritmo próprio.
-const pace=b=>clamp(1+(P.lv+b.am-b.lv)*.15,.1,2.5);
+const pace=b=>clamp(1+(P.lv+b.am-b.lv)*.9,.1,20)*(b.hot??1);
 function botGain(b,m){b.g+=Math.round(rnd(...m.g));if(Math.random()<m.drop)b.inv[m.m]++;b.xp+=m.xp*pace(b);let up=false;while(b.xp>=need(b.lv)){b.xp-=need(b.lv);b.lv++;b.hp=mhp(b);up=true}return up}
 const MIX=[0,1,2,3,0,2,1,0,3,2];// 30% guerreiros, 20% magos, 30% arqueiros, 20% sacerdotes
 function newBot(i){const lv=1+Math.floor(Math.random()**2*24),t=lv>17?3:lv>9?2:lv>4?1:0,cls=MIX[(i+(i/10|0))%10],b={id:i,n:NOMES[i%20]+' '+APELIDOS[i/20|0],cls,lv,xp:0,g:Math.round(rnd(20,60)+lv*18),w:t,a:Math.max(0,t-(i%2)),tea:3,inv:GOODS.map(()=>0),sold:GOODS.map(()=>0),
-  bel:GOODS.map(g=>+(g.p*rnd(.75,1.3)).toFixed(2)),am:Math.round(rnd(-4,9)),hat:i*7%4,sk:i*3%4};b.hp=mhp(b);return b}
+  bel:GOODS.map(g=>+(g.p*rnd(.75,1.3)).toFixed(2)),am:Math.round(rnd(-4,9)),hat:i*7%4,sk:i*3%4,pf:i%8};b.hp=mhp(b);return b}
 // O bot só vai aonde o nível permite e prefere o que rende mais: moedas por abate + material a preço de mercado.
 // Se falta material para o próximo equipamento e ninguém vende, vai buscar ele mesmo.
 const SRC=GOODS.map((g,i)=>REGIONS.map((r,j)=>r.mobs.some(k=>MOB[k].m==i)?j:-1).filter(j=>j>=0));
-function pickRegion(b){const ok=j=>REGIONS[j].lv[0]<=b.lv,u=nextUp(b,want(b)),src=SRC[u.m].filter(ok);
- if(src.length&&b.inv[u.m]<u.q&&Math.random()<(book.some(o=>o.g==u.m&&o.s=='s')?.2:.6))return any(src);
+function pickRegion(b){const c=pf(b).caca,ok=j=>REGIONS[j].lv[0]<=b.lv+(c=='acima'?3:0),l=REGIONS.map((r,j)=>j).filter(ok);if((c=='topo'||c=='acima')&&Math.random()<.7)return l[l.length-1];if(c=='livre'&&Math.random()<.7)return any(l);
+ const u=nextUp(b,want(b)),src=SRC[u.m].filter(ok);
+ if(src.length&&b.inv[u.m]<u.q&&Math.random()<(c=='material'?.9:book.some(o=>o.g==u.m&&o.s=='s')?.2:.6))return any(src);
  let bz=0,bv=0;REGIONS.forEach((r,j)=>{if(!ok(j))return;const l=Math.min(b.lv,(r.lv[0]+r.lv[1])/2),m=MOB[r.mobs[0]],v=(1+l*.85+.34*W.last[m.m]+(8+4*l+.35*l*l)*.12)/(6+(14+13*l)*m.hp/atkOf(b))*rnd(.5,1.5);if(v>bv){bv=v;bz=j}});return bz}
 const prey=j=>{const r=REGIONS[j];return mk(any(r.mobs),Math.round(rnd(...r.lv)))};
 // Um minuto de mundo com o jogo fechado, sem mapa: mesmas regras, ritmo de caça médio.
