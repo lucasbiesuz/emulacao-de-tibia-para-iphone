@@ -1,29 +1,53 @@
-# Maré Funda
+# Infinda
 
-RPG original em português, visto de cima e jogado em grade, feito para iPhone. Funciona **offline** e divide o mundo com **200 bots** que caçam, sobem de nível e negociam entre si e com você.
+RPG de fantasia original em português, em um mundo que continua depois do mapa. Roda no navegador, em **computador, tablet e celular**, sem instalar nada, e também **offline**. 200 bots caçam, evoluem, negociam e entram no seu grupo.
 
-Nome, arte, mapa, criaturas e textos são próprios. É um jogo independente, sem ligação com o Tibia nem com a CipSoft. O jogo não tem servidor, conta, anúncio nem compra: tudo roda e fica salvo no aparelho.
+Nome, arte, mapa, criaturas e textos são próprios. É um jogo independente, sem ligação com o Tibia nem com a CipSoft. Não há servidor, conta, anúncio nem compra: tudo roda e fica salvo no navegador.
 
-## Números
+## Classes
 
-| Item | Valor |
-|---|---|
-| Mapa | 96 × 96 casas, 5 zonas |
-| Bots | 200, todos presentes no mapa |
-| Criaturas | 285 vivas, 7 espécies |
-| Materiais negociados | 6 |
-| Equipamentos | 5 armas e 5 roupas, depois reforço sem limite |
-| Missões | 4 |
-| Taxa do mercado | 5% de quem vende |
-| Mundo com o jogo fechado | até 480 min simulados ao voltar |
+| Classe | Papel | Alcance | Habilidade 1 | Habilidade 2 (nível 3) |
+|---|---|---|---|---|
+| Guerreiro | Tanque e dano | 1 | Giro: fere tudo ao redor | Brado: atrai criaturas e dobra a defesa por 6 s |
+| Mago | Dano mágico | 5 | Fogo: explode no alvo | Nevasca: fere e desacelera uma área |
+| Arqueiro | Dano físico | 6 | Mira: dano dobrado | Chuva: área no alvo |
+| Sacerdote | Cura | 4 | Cura: quem estiver pior | Luz: cura o grupo, fere trevas em dobro |
 
-## Jogar no iPhone, offline
+## Mundo
 
-1. Abra o endereço do jogo (GitHub Pages) no Safari.
-2. Toque em Compartilhar e em "Adicionar à Tela de Início".
-3. Abra uma vez pelo ícone com internet. Depois disso funciona em modo avião.
+5 cidades: Pedralva (capital), Geada Alta (norte), Solarque (leste), Cajumar (sul) e Ramagem (oeste).
 
-Para publicar a sua cópia: *Settings → Pages → Deploy from a branch → main, / (root)*.
+| Região | Nível | Criaturas |
+|---|---|---|
+| Campos de Pedralva | 1 a 3 | Lobos |
+| Covas dos Goblins | 3 a 6 | Goblins |
+| Selva de Cajumar | 6 a 9 | Serpentes |
+| Serra dos Orcs | 9 a 13 | Orcs e xamãs |
+| Bosque dos Elfos | 12 a 16 | Elfos |
+| Charneca dos Mortos | 15 a 19 | Esqueletos e espectros |
+| Deserto de Solarque | 18 a 23 | Escorpiões e múmias |
+| Picos Gelados | 22 a 27 | Lobos brancos e gigantes |
+| Ninho dos Dragões | 28 a 34 | Dragões e um ancião |
+| Fenda Rubra | 34 a 42 | Diabretes, demônios e um ancião |
+
+Quatro estradas cruzam o mar. Depois delas o terreno é gerado conforme você anda, com 9 biomas, nomes próprios, baús, anciões e marcos de viagem; o nível sobe 1 a cada 9 casas. O limite técnico é de 32.000 casas para cada lado (cerca de 4 bilhões de casas). Depois das 10 missões principais, os contratos são gerados sem fim.
+
+## Controles
+
+| Ação | Celular e tablet | Computador |
+|---|---|---|
+| Andar | Direcional ou toque no chão | WASD, setas ou clique (segure para seguir) |
+| Atacar, trocar alvo | Atacar ou toque na criatura | 1, espaço ou clique |
+| Habilidades e poção | Botões | 2, 3 e 4 |
+| Bolsa, Mundo, Mercado, Grupo | Botões | B, M, T e G |
+
+O progresso fica em cada navegador. Para trocar de aparelho, use *Bolsa → Levar para outro aparelho*.
+
+## Publicar e instalar
+
+1. *Settings → Pages → Deploy from a branch → main, / (root)*. O jogo passa a abrir pelo endereço do GitHub Pages em qualquer navegador atual.
+2. No iPhone ou iPad: Safari → Compartilhar → "Adicionar à Tela de Início". No Android e no computador: Chrome ou Edge → "Instalar".
+3. Depois de abrir uma vez com internet, funciona offline.
 
 ## Rodar no computador
 
@@ -31,7 +55,7 @@ Não há etapa de build nem dependências.
 
 ```
 python3 -m http.server 8000    # abra http://localhost:8000
-node test/simulacao.js         # testa mapa, mercado e bots sem tela
+node test/simulacao.js         # testa mapa, classes e economia em paralelo
 ```
 
 ## Como a economia funciona
@@ -47,12 +71,12 @@ node test/simulacao.js         # testa mapa, mercado e bots sem tela
 | Arquivo | Conteúdo |
 |---|---|
 | `js/dados.js` | Todos os números de equilíbrio, criaturas, itens e missões |
-| `js/mapa.js` | Geração do mapa e caminhos |
+| `js/mapa.js` | Continente, terras geradas e caminhos |
 | `js/economia.js` | Mercado e decisões de compra e venda |
-| `js/mundo.js` | Combate, bots e criaturas em tempo real |
+| `js/mundo.js` | Combate, classes, grupo, bots e exploração |
 | `js/desenho.js` | Toda a arte, desenhada em canvas |
-| `js/janelas.js` | Bolsa, mercado, ranking, loja e missões |
-| `js/principal.js` | Toque, teclado, salvar e carregar |
+| `js/janelas.js` | Bolsa, mundo, mercado, grupo, ranking, loja e missões |
+| `js/principal.js` | Toque, mouse, teclado, salvar e trocar de aparelho |
 | `sw.js` | Funcionamento offline |
 
 Quer ajudar? Veja [CONTRIBUTING.md](CONTRIBUTING.md). Licença [MIT](LICENSE); as fontes em `fonts/` usam a SIL Open Font License.

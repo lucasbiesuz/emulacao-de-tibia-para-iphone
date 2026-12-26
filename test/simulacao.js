@@ -1,21 +1,33 @@
-// Roda o mundo sem tela: node test/simulacao.js
+// Roda o mundo sem tela. Uma parte: node test/simulacao.js mapa|classes|economia. Sem argumento, roda as 3 em paralelo.
+if(!process.argv[2]){const{spawn}=require('child_process');for(const a of['mapa','classes','economia'])spawn(process.execPath,[__filename,a],{stdio:'inherit'}).on('exit',c=>{if(c)process.exitCode=1})}else{
 const fs=require('fs'),vm=require('vm'),assert=require('assert'),path=require('path');
 const src=['dados','mapa','economia','mundo'].map(f=>fs.readFileSync(path.join(__dirname,'../js',f+'.js'),'utf8').replace("'use strict';",'')).join('\n');
 vm.runInNewContext(src+`
-P=fresh();still(P);bots=Array.from({length:NBOTS},(_,i)=>newBot(i));W=newWorld();
+const T0=Date.now();P={...fresh(),cls:0};still(P);bots=Array.from({length:NBOTS},(_,i)=>newBot(i));W=newWorld();
 const av=k=>bots.reduce((s,b)=>s+b[k],0)/bots.length,row=t=>log(t.padEnd(12),'nível',av('lv').toFixed(1),'| arma',av('w').toFixed(1),'| moedas',money(),'| negócios',W.trades,'| ofertas',book.length,'| preços',W.last.join(' '));
-const ok=()=>{assert(new Set(bots.map(b=>b.n)).size==200);for(const b of[P,...bots])assert(b.g>=0&&Number.isInteger(b.g)&&b.inv.every(n=>n>=0&&Number.isInteger(n)),'conta inválida');assert(book.every(o=>o.q>0&&o.p>0))};
-for(const z of[1,2,3,4])assert(reach.has(ZONES[z].y*N+ZONES[z].x)||z==4,'zona isolada');
+const ok=()=>{for(const b of[P,...bots])assert(b.g>=0&&Number.isInteger(b.g)&&b.inv.every(n=>n>=0&&Number.isInteger(n)),'conta inválida');assert(book.every(o=>o.q>0&&o.p>0))};
+assert.equal(new Set(bots.map(b=>b.n)).size,200);
+if(part=='mapa'){
+// mapa: tudo do continente se alcança a pé a partir da capital
+[...CITIES.map((c,i)=>'c'+i),...REGIONS.map((r,i)=>'r'+i)].forEach(id=>{const p=pt(id);assert(walk(p.x,p.y),id+' bloqueado');assert(flow('c0')[gi(p.x,p.y)]<65535,id+' isolado')});
+let land=0,cut=0;for(let y=-150;y<150;y++)for(let x=-150;x<150;x++)if(Math.hypot(x,y)<110&&walk(x,y)){land++;if(!reachable(x,y))cut++}log('continente:',land,'casas,',(cut/land*100).toFixed(1)+'% isoladas, em',Date.now()-T0,'ms');
+for(const[x,y]of[[-15,-188],[188,30],[-10,188],[-188,0]]){assert(walk(x,y));let f=flood(x,y,120);assert(f.size>4000,'saída fechada');assert(regAt(x,y).out)}
+for(const x of[1000,9000,31000])log('a',x,'casas:',regAt(x,300).n,'nível',regAt(x,300).lv.join('-'));
 // conservação: um negócio não cria moedas nem material, só tira a taxa
-P.g=1000;P.inv=[50,0,0,0,0,0];bots[0].g=1000;const m0=money(),c0=P.inv[0]+bots[0].inv[0];
-place(-1,0,'s',10,7);assert(place(0,0,'b',10,9)==10);assert.equal(P.inv[0]+bots[0].inv[0],c0);assert.equal(money(),m0-W.tax);assert.equal(W.last[0],7);
-place(-1,0,'b',5,3);cancel(book.find(o=>o.w<0));assert.equal(money(),m0-W.tax);ok();P=fresh();still(P);W=newWorld();
-row('início');for(let i=0;i<30;i++)awayMinute(i);ok();row('30 min fora');
-spawn();placeBots();let k0=mobs.filter(m=>m.dead).length,kills=0;const f0=botGain;botGain=(b,m)=>{kills++;return f0(b,m)};
-const a=Date.now();for(let i=1;i<=30;i++){for(let j=0;j<1200;j++)tick(50);if(i%10==0){ok();row(i+' min vivo')}}
-log('abates por bot por minuto:',(kills/200/30).toFixed(2),'| custo por tick de 50 ms:',((Date.now()-a)/36000).toFixed(3),'ms');
-log('estados',JSON.stringify(bots.reduce((o,b)=>(o[b.dead?'morto':b.st]=(o[b.dead?'morto':b.st]||0)+1,o),{})));
-assert(W.trades>200,'mercado parado');
-for(const lv of[5,10,15,20]){P.lv=lv;const n0=W.trades;const t=Date.now();for(let i=0;i<480;i++)awayMinute(i);ok();row('+8 h, nv '+lv);assert(W.trades-n0>1000,'mercado parou');if(lv==5)log('8 h fora em',Date.now()-t,'ms')}
-`,{log:console.log,assert,Date,Math,console});
-console.log('tudo certo');
+P.g=1000;P.inv[0]=50;bots[0].g=1000;const m0=money(),c0=P.inv[0]+bots[0].inv[0];
+place(-1,0,'s',10,7);assert.equal(place(0,0,'b',10,9),10);assert.equal(P.inv[0]+bots[0].inv[0],c0);assert.equal(money(),m0-W.tax);assert.equal(W.last[0],7);
+place(-1,0,'b',5,3);cancel(book.find(o=>o.w<0));assert.equal(money(),m0-W.tax);ok();
+}
+// as 4 classes jogando sozinhas e em grupo, com equipamento comum ao nível
+function trial(cls,r,lv,gear,party){const R=REGIONS[r];P={...fresh(),cls,lv,w:gear,a:gear,tea:4,x:R.x,y:R.y};P.hp=mhp(P);P.mp=mmp(P);still(P);dead=0;cd=[0,0,0,0];placeBots();reset();if(party)for(const c of[0,1,2,3].filter(c=>c!=cls).slice(0,3)){const b=invite(c);b.lv=lv;b.w=b.a=gear;b.hp=mhp(b);b.tea=2}
+ const t0=now;P.kills=0;while(P.kills<20&&now-t0<4e5){if(dead){tick(50);if(!dead){P.x=R.x;P.y=R.y;still(P);reset()}continue}
+  if(P.hp<mhp(P)*.4){if(P.cls==3)use(1);use(3)}if(!target){const l=seen(20).filter(m=>!m.m.boss&&!m.foe);const m=l[0];if(m){target=m;chase=true}}if(target&&near(target,P)<=cl(P).rg){if(P.cls!=3)use(1);use(2)}
+  if(!target){const s=any(D4);if(P.t>=1)tryStep(P.x+s[0],P.y+s[1])}tick(50);if(target&&near(target,P)>9)target=null}
+ return{s:Math.round((now-t0)/1000),k:P.kills,d:P.deaths}}
+if(part=='classes')for(const[r,lv,g]of[[0,1,0],[3,11,2],[8,31,5]])for(const pt of[0,1])log((REGIONS[r].n+(pt?' em grupo':' sozinho')).padEnd(34),CLS.map((c,i)=>{const t=trial(i,r,lv,g,pt);assert(t.k>=20,c.n+' não consegue caçar em '+REGIONS[r].n);return c.n+' '+t.s+' s, '+t.d+' quedas'}).join(' | '));
+if(part=='economia'){P={...fresh(),cls:0};still(P);W=newWorld();book=[];bots=Array.from({length:NBOTS},(_,i)=>newBot(i));dead=0;row('início');for(let i=0;i<30;i++)awayMinute(i);ok();row('30 min fora');
+placeBots();reset();let kills=0;const f0=botGain;botGain=(b,m)=>{kills++;return f0(b,m)};const a=Date.now();for(let j=0;j<12000;j++)tick(50);ok();row('10 min vivo');
+log('abates por bot por minuto:',(kills/2000).toFixed(2),'| custo por tick:',((Date.now()-a)/12000).toFixed(3),'ms | criaturas ativas',mobs.length);
+for(const lv of[5,15,25,35]){P.lv=lv;const n0=W.trades,t=Date.now();for(let i=0;i<480;i++)awayMinute(i);ok();row('+8 h, nv '+lv);assert(W.trades-n0>1000,'mercado parou')}}
+`,{part:process.argv[2],log:console.log,assert,Date,Math,console});
+console.log(process.argv[2]+': tudo certo')}

@@ -1,90 +1,149 @@
 'use strict';
-// Simulação em tempo real: pessoa, bots e criaturas dividem o mesmo mapa e as mesmas regras de combate.
-const fresh=()=>({x:HOME[0],y:HOME[1],lv:1,xp:0,g:20,w:0,a:0,tea:3,hp:75,mp:36,q:0,qn:0,on:false,kills:0,deaths:0,inv:[0,0,0,0,0,0]});
-let mobs=[],fx=[],target=null,chase=false,path=[],goal=null,now=0,field=new Map(),cd=[0,0,0,0],hurt=-9999,joy=null,keys={},zone=0,dead=0,paused=false;
+// Simulação em tempo real. Perto da pessoa os bots lutam de verdade; longe, andam pelo mapa e caçam por cálculo.
+const fresh=()=>({x:0,y:0,cls:null,lv:1,xp:0,g:20,w:0,a:0,tea:3,hp:75,mp:36,q:0,qn:0,on:false,kills:0,deaths:0,inv:GOODS.map(()=>0),seen:[],ways:[],open:[],party:[],home:[0,0],far:0});
+let mobs=[],fx=[],target=null,chase=false,path=[],goal=null,field=new Map(),cd=[0,0,0,0],hurt=-9999,joy=null,keys={},place0='',dead=0,paused=false;
 let say=()=>{},onTalk=()=>{},onSave=()=>{};
-const still=e=>Object.assign(e,{ox:e.x,oy:e.y,t:1,dur:1,f:1});
+const still=e=>Object.assign(e,{ox:e.x,oy:e.y,t:1,dur:1,f:e.f||1});
 const near=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y));
 const pop=(e,t,col)=>{if(near(e,P)<12)fx.push({x:e.x,y:e.y,s:t,col,b:now,d:900})};
-function spawn(){mobs=[];let s=7;for(const k in MOB){const m=MOB[k],z=ZONES[m.z],spots=[...reach.keys()].map(i=>[i%N,i/N|0]).filter(([x,y])=>Math.hypot(x-z.x,y-z.y)<z.r-.5&&at(x,y)==z.g&&!mobs.some(o=>o.x==x&&o.y==y));
- for(let i=0;i<m.q;i++){const p=k=='polvo'?[50,13]:spots.splice(h2(i,s++)*spots.length|0,1)[0];if(p)mobs.push(still({k,m,x:p[0],y:p[1],hx:p[0],hy:p[1],hp:m.hp,mv:0,ac:0,dead:0,dp:0,foe:null}))}}}
-function placeBots(){const cells=[...reach.keys()];for(const b of bots){const z=Math.random()<.35?0:pickZone(b),l=cells.filter(i=>Math.hypot(i%N-ZONES[z].x,(i/N|0)-ZONES[z].y)<ZONES[z].r*.8),i=l[Math.random()*l.length|0];
- Object.assign(b,{x:i%N,y:i/N|0,st:z?'hunt':'town',z,until:now+rnd(3000,25000),nx:now+rnd(0,900),ac:0,tg:null,dead:0,say:null});still(b)}}
-const mobAt=(x,y)=>mobs.find(m=>!m.dead&&m.x==x&&m.y==y);
-function step(e,x,y,dur){if(x!=e.x)e.f=Math.sign(x-e.x);e.ox=e.x;e.oy=e.y;e.x=x;e.y=y;e.t=0;e.dur=dur}
+const ring=(e,col,r=2.6)=>{if(near(e,P)<14)fx.push({ring:1,x:e.x,y:e.y,r,b:now,d:650,col})},shot=(a,b,col)=>{if(near(a,P)<14)fx.push({shot:1,x:a.x,y:a.y,x2:b.x,y2:b.y,b:now,d:190,col})};
+const SHOT=['#fff','#ff8b3d','#efe3c4','#ffe680'];
+// ---------- Criaturas por blocos de 16 × 16 em volta da pessoa ----------
+const AC=3,occ=new Map(),act=new Map();
+const mobAt=(x,y)=>occ.get(key(x,y));
+function lairs(cx,cy){const l=[],n=Math.round(4+h2(cx,cy,21)*4);for(let i=0;i<n;i++){const x=cx*16+(h2(cx,cy,30+i)*16|0),y=cy*16+(h2(cx,cy,60+i)*16|0),r=regAt(x,y);
+  if(!walk(x,y)||!reachable(x,y)||CITIES.some(c=>Math.hypot(x-c.x,y-c.y)<15)||mobAt(x,y)||l.some(m=>m.x==x&&m.y==y))continue;
+  const k=r.mobs[h2(x,y,22)*r.mobs.length|0],boss=r.out&&h2(cx,cy,23)<.06&&!i;l.push(born(mk(k,r.lv[0]+Math.floor(h2(x,y,24)*(r.lv[1]-r.lv[0]+1)),boss),x,y))}
+ REGIONS.forEach(r=>{if(r.boss&&r.x>>4==cx&&r.y>>4==cy&&!mobAt(r.x,r.y))l.push(born(mk(r.boss,r.lv[1]+2,1),r.x,r.y))});return l}
+const born=(m,x,y)=>still({k:m.k,m,x,y,hx:x,hy:y,hp:m.hp,mv:0,ac:0,dead:0,dp:0,foe:null,foeT:0,angry:0,cold:0});
+function populate(){const cx=P.x>>4,cy=P.y>>4,want=new Set();for(let j=-AC;j<=AC;j++)for(let i=-AC;i<=AC;i++){const k=key(cx+i,cy+j);want.add(k);if(!act.has(k)){const l=lairs(cx+i,cy+j);act.set(k,l);for(const m of l){mobs.push(m);occ.set(key(m.x,m.y),m)}}}
+ for(const[k,l]of act)if(!want.has(k)){for(const m of l){if(mobAt(m.x,m.y)==m)occ.delete(key(m.x,m.y));m.dead=m.dead||now;m.gone=1;if(target==m)target=null}act.delete(k)}
+ mobs=mobs.filter(m=>!m.gone)}
+function reset(){mobs=[];occ.clear();act.clear();target=null;chase=false;path=[];goal=null;fx=[];populate();field=flood(P.x,P.y,13)}
+function step(e,x,y,dur){if(x!=e.x)e.f=Math.sign(x-e.x);if(e.m){if(mobAt(e.x,e.y)==e)occ.delete(key(e.x,e.y));occ.set(key(x,y),e)}e.ox=e.x;e.oy=e.y;e.x=x;e.y=y;e.t=0;e.dur=dur}
+const free=(x,y)=>walk(x,y)&&!mobAt(x,y);
 const roll=(a,mul,d)=>Math.max(1,Math.round(a*mul*rnd(.75,1.25)-d*.5));
-// ---------- Pessoa ----------
-function hitMob(m,mul=1){const d=roll(atkOf(P),mul,m.m.def);m.hp-=d;m.dp+=d;m.hit=now;m.angry=now;m.foe=null;pop(m,d,'#fff0dc');if(m.hp<=0)fall(m)}
-// Quem causou 35% do dano ou mais tem prioridade no saque; senão fica com o bot.
-function fall(m,bot){m.dead=now;if(target==m)target=null;if(bot&&m.dp<m.m.hp*.35){if(botGain(bot,m.m))levelUp(bot);return}
- const g=Math.round(rnd(...m.m.g));P.g+=g;P.kills++;pop(m,'+'+g,'#ffd23f');
- const q=QUEST[P.q];if(q&&P.on&&q.k==m.k&&P.qn<q.q&&++P.qn==q.q)say('Missão pronta! Volte até Nilce, na vila.',4000);
- if(Math.random()<m.m.drop){const n=m.k=='polvo'?12:1;P.inv[m.m.m]+=n;say('+'+n+' '+GOODS[m.m.m].n,1400)}gain(m.m.xp)}
-function levelUp(b){if(near(b,P)<12)fx.push({ring:1,x:b.x,y:b.y,b:now,d:800,col:'#4fd0d8'});b.say='Nível '+b.lv+'!';b.sayT=now+2500}
-function gain(x){P.xp+=x;while(P.xp>=need(P.lv)){P.xp-=need(P.lv);P.lv++;P.hp=mhp(P);P.mp=mmp(P);fx.push({ring:1,x:P.x,y:P.y,b:now,d:800,col:'#ffd23f'});say('Nível '+P.lv+(P.lv==3?'! Você aprendeu Onda':'!'),3000)}}
-function hitMe(m){if(dead)return;const d=Math.max(1,Math.round(m.m.atk*rnd(.7,1.15)-defOf(P)));P.hp-=d;P.hit=hurt=now;pop(P,d,'#ff8d80');
- if(m.m.rg>1&&near(m,P)>1)fx.push({shot:1,x:m.x,y:m.y,x2:P.x,y2:P.y,b:now,d:180,col:'#b8f5e8'});
- if(P.hp<=0){P.hp=0;dead=now;P.deaths++;const l=Math.round(P.g*.1);P.g-=l;W.sunk+=l;target=null;path=[];chase=false;goal=null;say('A maré te levou. Você perdeu '+l+' moedas.',3500)}}
+// Um passo na direção de alvo, contornando o que der
+function approach(e,t,dur){const o=D4.filter(([a,c])=>free(e.x+a,e.y+c)&&!(e.m&&e.x+a==P.x&&e.y+c==P.y)&&!(e.m&&inTown(e.x+a,e.y+c))),D=(x,y)=>Math.abs(x-t.x)+Math.abs(y-t.y),g=o.filter(([a,c])=>D(e.x+a,e.y+c)<D(e.x,e.y)),l=g.length?g:o;if(l.length){const s=any(l);step(e,e.x+s[0],e.y+s[1],dur)}}
+// ---------- Grupo ----------
+const team=()=>P.party.map(i=>bots[i]).filter(Boolean);
+const inParty=b=>P.party.includes(b.id);
+function invite(cls){if(P.party.length>=PARTY)return null;const b=bots.filter(b=>b.cls==cls&&!inParty(b)).sort((a,b)=>Math.abs(a.lv-P.lv)-Math.abs(b.lv-P.lv)||near(a,P)-near(b,P))[0];if(!b)return null;
+ if(b.tg&&b.tg.foe==b)b.tg.foe=null;P.party.push(b.id);Object.assign(b,{st:'party',tg:null,dead:0,hp:mhp(b),nx:now});beside(b);b.say='Vamos juntos!';b.sayT=now+3000;return b}
+function dismiss(id){P.party=P.party.filter(i=>i!=id);const b=bots[id];b.tg=null;if(gi(b.x,b.y)<0||flow('c0')[gi(b.x,b.y)]==65535){[b.x,b.y]=[CITIES[0].x,CITIES[0].y+2];still(b)}b.c=0;b.st='back'}
+function beside(b){const l=D4.map(([a,c])=>[P.x+a*2,P.y+c*2]).concat(D4.map(([a,c])=>[P.x+a,P.y+c])).filter(p=>free(...p)&&field.has(key(...p)));[b.x,b.y]=l.length?any(l):[P.x,P.y];still(b)}
+function heal(who,to,f){const v=Math.round(mhp(to)*f);to.hp=Math.min(mhp(to),to.hp+v);pop(to,'+'+v,'#8ff0a0');if(who!=to)shot(who,to,'#ffe680')}
+// ---------- Dano ----------
+function wound(m,d,b){m.hp-=d;m.dp+=d;m.hit=now;pop(m,d,b?'#cfe8ff':'#fff0dc');if(m.hp<=0)fall(m)}
+function hitMob(m,mul=1){if(m.dead)return;m.angry=now;const f=m.foe;if(!(f&&inParty(f)&&f.cls==0&&P.cls!=0))m.foe=null;wound(m,roll(atkOf(P),mul,m.m.def))}
+const aoe=(x,y,r,fn)=>mobs.filter(m=>!m.dead&&Math.max(Math.abs(m.x-x),Math.abs(m.y-y))<=r).forEach(fn);
+// Quem causou 35% do dano ou mais (pessoa e grupo) fica com o saque; senão é do bot.
+function fall(m,bot){if(m.dead)return;m.dead=now;if(mobAt(m.x,m.y)==m)occ.delete(key(m.x,m.y));if(target==m)target=null;if(bot&&m.dp<m.m.hp*.35){if(botGain(bot,m.m))levelUp(bot);return}
+ const g=Math.round(rnd(...m.m.g));P.g+=g;P.kills++;pop(m,'+'+g,'#ffd23f');for(const b of team())if(botGain(b,m.m))levelUp(b);
+ const q=questOf(P.q);if(P.on&&q.k==m.k&&P.qn<q.q&&++P.qn==q.q)say('Missão pronta! Fale com o guia de qualquer cidade.',4000);
+ if(Math.random()<m.m.drop){const n=m.m.boss?15:1;P.inv[m.m.m]+=n;say('+'+n+' '+GOODS[m.m.m].n,1400)}gain(m.m.xp)}
+function levelUp(b){ring(b,'#4fd0d8');b.say='Nível '+b.lv+'!';b.sayT=now+2500}
+function gain(x){P.xp+=x;while(P.xp>=need(P.lv)){P.xp-=need(P.lv);P.lv++;P.hp=mhp(P);P.mp=mmp(P);ring(P,'#ffd23f');say('Nível '+P.lv+(P.lv==3?'! Você aprendeu '+cl(P).b.n:'!'),3000)}}
+function hitMe(m){if(dead)return;const d=Math.max(1,Math.round(m.m.atk*rnd(.7,1.15)-defOf(P)));P.hp-=d;P.hit=hurt=now;pop(P,d,'#ff8d80');if(m.m.rg>1&&near(m,P)>1)shot(m,P,'#ff9c6b');
+ if(P.hp<=0){P.hp=0;dead=now;P.deaths++;const l=Math.round(P.g*.1);P.g-=l;W.sunk+=l;target=null;path=[];chase=false;goal=null;say('Você caiu e perdeu '+l+' moedas.',3500)}}
+// ---------- Habilidades ----------
 const seen=r=>mobs.filter(m=>!m.dead&&near(m,P)<=r).sort((a,b)=>near(a,P)-near(b,P));
-function use(i){if(paused||dead||now<cd[i])return;
- if(i==0){const l=seen(6);if(!l.length)return say('Nenhuma criatura por perto');target=l[(l.indexOf(target)+1)%l.length];chase=true;goal=null;path=[];cd[0]=now+200}
- if(i==1){const m=target&&near(target,P)<=5?target:seen(5)[0];if(!m)return say('Fisgada alcança 5 casas');if(P.mp<8)return say('Falta fôlego');P.mp-=8;cd[1]=now+2000;target=m;fx.push({shot:1,x:P.x,y:P.y,x2:m.x,y2:m.y,b:now,d:200,col:'#ffd23f'});hitMob(m,1.6)}
- if(i==2){if(P.lv<3)return say('Onda abre no nível 3');if(P.mp<18)return say('Falta fôlego');P.mp-=18;cd[2]=now+6000;fx.push({ring:1,x:P.x,y:P.y,b:now,d:600,col:'#8ff0e6'});seen(2).forEach(m=>hitMob(m,1.4))}
- if(i==3){if(!P.tea)return say('Sem chá. Bento vende na vila.');if(P.hp>=mhp(P))return say('Sua vida está cheia');P.tea--;cd[3]=now+1500;const v=Math.round(mhp(P)*.45);P.hp=Math.min(mhp(P),P.hp+v);pop(P,'+'+v,'#8ff0a0')}}
-function route(x,y,adj){const f=flood(x,y,60),out=[];let cx=P.x,cy=P.y,v=f.get(cy*N+cx);if(v===undefined)return[];while(v>(adj?1:0)){const n=D4.map(([a,b])=>[cx+a,cy+b]).find(([a,b])=>f.get(b*N+a)===v-1);if(!n)break;[cx,cy]=n;v--;out.push(n)}return out}
-function tryStep(x,y){if(!walk(x,y)||mobAt(x,y))return false;step(P,x,y,Math.max(150,215-P.lv*3));field=flood(x,y,9);const z=zoneOf(x,y);if(z>=0&&z!=zone){zone=z;say(ZONES[z].n)}return true}
+function use(i){if(paused||dead||now<cd[i])return;const K=cl(P);
+ if(i==0){const l=seen(7);if(!l.length)return say('Nenhuma criatura por perto');target=l[(l.indexOf(target)+1)%l.length];chase=true;goal=null;path=[];cd[0]=now+200;return}
+ if(i==3){if(!P.tea)return say('Sem poção. Compre na loja de uma cidade.');if(P.hp>=mhp(P))return say('Sua vida está cheia');P.tea--;cd[3]=now+1500;return heal(P,P,.45)}
+ const s=i==1?K.a:K.b;if(i==2&&P.lv<3)return say(s.n+' abre no nível 3');if(P.mp<s.c)return say('Falta mana');
+ const m=target&&near(target,P)<=6?target:seen(6)[0],aim=(P.cls==1&&i==1)||P.cls==2;if(aim&&!m)return say('Nenhum alvo a 6 casas');
+ if(aim){target=m;shot(P,m,SHOT[P.cls])}
+ if(P.cls==0){if(i==1){ring(P,'#fff',1.6);aoe(P.x,P.y,1,m=>hitMob(m,1.5))}else{ring(P,'#ff5a4d',6);P.buff=now+6000;aoe(P.x,P.y,6,m=>{m.foe=null;m.angry=now})}}
+ if(P.cls==1){if(i==1){ring(m,'#ff8b3d',1.6);const{x,y}=m;hitMob(m,1.6);aoe(x,y,1,o=>o!=m&&hitMob(o,.9))}else{ring(P,'#9fe4ff',4);aoe(P.x,P.y,4,o=>{o.cold=now+3000;hitMob(o,1.3)})}}
+ if(P.cls==2){if(i==1)hitMob(m,2);else{const{x,y}=m;ring(m,'#efe3c4',2.6);aoe(x,y,2,o=>hitMob(o,1.35))}}
+ if(P.cls==3){const al=[P,...bots.filter(b=>!b.dead&&near(b,P)<=6)];if(i==1){const t=al.sort((a,b)=>a.hp/mhp(a)-b.hp/mhp(b))[0];if(t.hp>=mhp(t))return say('Todos por perto estão bem');heal(P,t,.35);if(t!=P)gain(3+P.lv)}
+  else{ring(P,'#ffe680',4.5);al.filter(a=>a==P||inParty(a)||near(a,P)<=4).forEach(a=>heal(P,a,.25));aoe(P.x,P.y,4,o=>hitMob(o,o.m.dark?2.2:1))}}
+ P.mp-=s.c;cd[i]=now+s.cd}
+// ---------- Exploração ----------
+const wayId=w=>w.join();
+function discover(){const c=cityAt(P.x,P.y),r=regAt(P.x,P.y),n=c>=0?CITIES[c].n:r.n;
+ if(n!=place0&&(c>=0||at(P.x,P.y)!='wood')){place0=n;const id=c>=0?'c'+c:r.id;if(!P.seen.includes(id)){P.seen.push(id);const l=c>=0?1:r.lv[0],x=Math.round((20+10*l)*(P.seen.length>1?1:0)),g=x?5+l*3:0;P.g+=g;say(n+(x?': região descoberta, +'+x+' xp e +'+g+' moedas':''),3500);if(x)gain(x)}else say(n+(c>=0?'':', nível '+r.lv.join(' a ')))}
+ const w=c>=0?{n:CITIES[c].n,x:CITIES[c].x+4,y:CITIES[c].y}:r.out?{n:r.n,x:r.x,y:r.y}:null;
+ if(w&&near(P,w)<=(c>=0?12:3)&&at(w.x,w.y)&&!P.ways.some(o=>o.x==w.x&&o.y==w.y)){P.ways.push(w);if(c<0)say('Marco ativado: '+w.n,3500)}
+ if(w&&near(P,w)<=(c>=0?12:3)&&at(w.x,w.y))P.home=[w.x,w.y+1];P.far=Math.max(P.far,Math.round(Math.hypot(P.x,P.y)))}
+function travel(x,y){[P.x,P.y]=walk(x,y+1)?[x,y+1]:[x+1,y];still(P);reset();team().forEach(beside);discover()}
+function chest(x,y){opened.add(key(x,y));P.open=[...opened].slice(-1500);const r=regAt(x,y),l=r.lv[0],g=Math.round(rnd(12,24)*(1+l*.6)),m=MOB[r.mobs[0]].m,n=2+(Math.random()*4|0);P.g+=g;P.inv[m]+=n;ring({x,y},'#ffd23f',1.5);say(`Baú: ${g} moedas e ${n} ${GOODS[m].n}`,3000)}
+function route(x,y,rg=0){const f=flood(x,y,45),out=[];let cx=P.x,cy=P.y,v=f.get(key(cx,cy));if(v===undefined)return[];while(v>0&&!(rg&&Math.max(Math.abs(cx-x),Math.abs(cy-y))<=rg)){const n=D4.map(([a,b])=>[cx+a,cy+b]).find(([a,b])=>f.get(key(a,b))===v-1);if(!n)break;[cx,cy]=n;v--;out.push(n)}return out}
+function tryStep(x,y){if(ob(x,y)=='chest'){chest(x,y);return true}if(!free(x,y))return false;const a=P.x>>4,b=P.y>>4;step(P,x,y,at(x,y)=='road'?140:Math.max(150,200-P.lv*2));field=flood(x,y,13);if(a!=x>>4||b!=y>>4)populate();discover();return true}
 function dir(){let a=0,b=0;if(joy&&Math.hypot(joy.x,joy.y)>14){a=joy.x;b=joy.y}else{a=(keys.d||0)-(keys.a||0);b=(keys.s||0)-(keys.w||0)}
  if(!a&&!b)return null;const h=[Math.sign(a),0],v=[0,Math.sign(b)];return Math.abs(a)>=Math.abs(b)?(Math.abs(b)>Math.abs(a)*.4?[h,v]:[h]):(Math.abs(a)>Math.abs(b)*.4?[v,h]:[v])}
+// ---------- Missões ----------
+function questOf(i){if(i<QUEST.length){const[k,r,q,t]=QUEST[i],R=REGIONS[r],m=mk(k,R.lv[1]);return{k,q,t,R,g:Math.round(40+m.g[1]*q*.8),xp:Math.round(m.xp*q*.7)}}
+ const h=s=>h2(i,77,s),R=REGIONS[3+(h(1)*7|0)],k=R.mobs[h(2)*R.mobs.length|0],q=12+(h(3)*14|0),e=1+(i-QUEST.length)*.06,m=mk(k,R.lv[1]);
+ return{k,q,R,t:`Contrato ${i-QUEST.length+1}: derrube ${q} (${MOB[k].n}). Vale qualquer lugar do mundo, inclusive além do mar.`,g:Math.round(m.g[1]*q*e),xp:Math.round(m.xp*q*.8*e)}}
 // ---------- Bots ----------
-// Eles não disputam criatura a menos de 4 casas da pessoa, para nunca faltar caça.
-function follow(b,z){const f=FLOW[z],v=f.get(b.y*N+b.x)??9999,o=D4.filter(([a,c])=>(f.get((b.y+c)*N+b.x+a)??9999)<v&&!mobAt(b.x+a,b.y+c));
- const s=o.length?o[Math.random()*o.length|0]:D4[Math.random()*4|0];if(walk(b.x+s[0],b.y+s[1])&&!mobAt(b.x+s[0],b.y+s[1]))step(b,b.x+s[0],b.y+s[1],250);return v}
-function goHome(b){b.st='back';if(b.tg&&b.tg.foe==b)b.tg.foe=null;b.tg=null}
+const LIVE=30,botFree=(x,y)=>free(x,y);
+function follow(b,id){const f=flow(id),v=f[gi(b.x,b.y)]??65535,o=D4.filter(([a,c])=>(f[gi(b.x+a,b.y+c)]??65535)<v&&!mobAt(b.x+a,b.y+c)),s=o.length?any(o):any(D4);if(v==65535){[b.x,b.y]=[CITIES[0].x,CITIES[0].y+2];still(b);return 0}
+ if(botFree(b.x+s[0],b.y+s[1]))step(b,b.x+s[0],b.y+s[1],250);return v}
+function drop(b){if(b.tg&&b.tg.foe==b)b.tg.foe=null;b.tg=null}
+function goHome(b){drop(b);b.st='back';b.c=b.r==null?0:REGIONS[b.r].c}
+function strike(b,m,own){b.ac=now+1000;b.f=Math.sign(m.x-b.x)||b.f;const d=roll(atkOf(b),b.cls==3&&m.m.dark?1.5:1.1,m.m.def);if(b.cls)shot(b,m,SHOT[b.cls]);else if(near(m,P)<12)fx.push({slash:1,x:m.x,y:m.y,b:now,d:200});
+ if(own){wound(m,d,b);if(!m.dead&&b.cls==0){m.foe=b;m.foeT=now}else if(!m.dead&&!m.foe&&!(now-m.angry<8000)){m.foe=b;m.foeT=now}}else{m.hp-=d;m.hit=now;m.foe=b;m.foeT=now;if(m.hp<=0){fall(m,b);b.tg=null}}}
+function partyAct(b){b.nx=now+rnd(190,240);
+ if(near(b,P)>13||!field.has(key(b.x,b.y)))return beside(b);
+ if(b.hp<mhp(b)*.35&&b.tea&&!(b.pt>now)){b.tea--;b.pt=now+6000;return heal(b,b,.45)}
+ if(b.cls==3&&now>(b.hc||0)){const t=[P,...team()].filter(a=>!a.dead&&a.hp>0&&a.hp<mhp(a)*.7&&near(a,b)<=7).sort((x,y)=>x.hp/mhp(x)-y.hp/mhp(y))[0];if(t&&!(t==P&&dead)){b.hc=now+2600;return heal(b,t,.22)}}
+ const hot=m=>!m.dead&&near(m,P)<=8&&(now-m.angry<7000&&m.angry||m.foe&&inParty(m.foe));let m=target&&hot(target)?target:null;if(!m)m=mobs.filter(hot).sort((x,y)=>near(x,b)-near(y,b))[0];
+ if(b.cls==0){const loose=mobs.find(x=>hot(x)&&!(x.foe&&x.foe.cls==0)&&near(x,b)<=5);if(loose&&P.cls!=0&&now>(b.br||0)){b.br=now+7000;ring(b,'#ff5a4d',3);aoe(b.x,b.y,4,x=>{if(hot(x)){x.foe=b;x.foeT=now}})}}
+ if(m){if(near(m,b)<=cl(b).rg){if(now>b.ac)strike(b,m,true)}else approach(b,m,190);return}
+ b.hp=Math.min(mhp(b),b.hp+mhp(b)*.008);if(inTown(P.x,P.y)&&now>(b.tt||0)){b.tt=now+20000;town(b)}
+ const v=field.get(key(b.x,b.y));if(v>2+P.party.indexOf(b.id)){const s=D4.find(([a,c])=>field.get(key(b.x+a,b.y+c))<v&&!mobAt(b.x+a,b.y+c));if(s)step(b,b.x+s[0],b.y+s[1],180)}}
 function botAct(b){
- if(b.dead){if(now>b.dead){b.dead=0;b.x=HOME[0]+(b.id%7)-3;b.y=HOME[1]+2;if(!walk(b.x,b.y))[b.x,b.y]=HOME;still(b);b.hp=mhp(b);b.st='town';b.until=now+8000;town(b)}else b.nx=b.dead;return}
+ if(b.dead){if(now<b.dead)return void(b.nx=b.dead);b.dead=0;b.hp=mhp(b);if(inParty(b))return beside(b);const c=CITIES[b.c||0];[b.x,b.y]=[c.x+b.id%5-2,c.y+2];still(b);b.st='town';b.until=now+8000;return town(b)}
+ if(inParty(b))return partyAct(b);
  b.nx=now+rnd(270,340);
- if(b.st=='town'){b.nx=now+rnd(700,2600);if(b.hp<mhp(b))b.hp=Math.min(mhp(b),b.hp+mhp(b)*.15);
-  if(now>b.until){town(b);b.z=pickZone(b);b.st='go';return}
-  const s=D4[Math.random()*4|0];if(walk(b.x+s[0],b.y+s[1])&&Math.hypot(b.x+s[0]-HOME[0],b.y+s[1]-HOME[1])<9)step(b,b.x+s[0],b.y+s[1],300);return}
- if(b.hp<mhp(b)*.4){if(b.tea){b.tea--;b.hp=Math.min(mhp(b),b.hp+mhp(b)*.45);pop(b,'chá','#8ff0a0')}else if(b.st!='back')goHome(b)}
- if(b.st=='go'||b.st=='back'){const z=b.st=='go'?b.z:0;if(follow(b,z)<(z?3+b.id%12:2+b.id%7)){if(z){b.st='hunt';b.until=now+rnd(150000,330000)}else{b.st='town';town(b);b.until=now+rnd(9000,30000)}}return}
+ if(b.st=='town'){b.nx=now+rnd(700,2600);b.hp=Math.min(mhp(b),b.hp+mhp(b)*.15);if(now>b.until){town(b);b.r=pickRegion(b);b.st='go';return}
+  const s=any(D4),c=CITIES[b.c||0];if(botFree(b.x+s[0],b.y+s[1])&&Math.hypot(b.x+s[0]-c.x,b.y+s[1]-c.y)<9)step(b,b.x+s[0],b.y+s[1],300);return}
+ if(b.hp<mhp(b)*.4){if(b.tea){b.tea--;heal(b,b,.45)}else if(b.st!='back')goHome(b)}
+ if(b.st=='go'){if(follow(b,'r'+b.r)<4+b.id%22){b.st='hunt';b.until=now+rnd(150000,330000)}return}
+ if(b.st=='back'){if(follow(b,'c'+(b.c||0))<2+b.id%7){b.st='town';town(b);b.until=now+rnd(9000,30000)}return}
  if(now>b.until||b.inv.reduce((s,n)=>s+n,0)>=40)return goHome(b);
- let m=b.tg;if(m&&(m.dead||m.foe!=b||near(m,b)>9))m=b.tg=null;
- if(!m){let d=8;for(const o of mobs){if(o.dead||o.foe||o.dp||o==target||o.m.z!=b.z||near(o,P)<4&&!inTown(P.x,P.y))continue;const e=near(o,b);if(e<d){d=e;m=o}}if(m){b.tg=m;m.foe=b;b.tries=0}
-  else{const s=D4[Math.random()*4|0],x=b.x+s[0],y=b.y+s[1];if(walk(x,y)&&!mobAt(x,y)&&Math.hypot(x-ZONES[b.z].x,y-ZONES[b.z].y)<ZONES[b.z].r)step(b,x,y,280);else if(Math.random()<.3)follow(b,b.z);return}}
- if(near(m,b)<=1){if(now<b.ac)return;b.ac=now+1000;b.f=Math.sign(m.x-b.x)||b.f;const d=roll(atkOf(b),1.15,m.m.def);m.hp-=d;m.hit=now;if(near(m,P)<12)fx.push({slash:1,x:m.x,y:m.y,b:now,d:200});if(m.hp<=0){fall(m,b);b.tg=null}return}
- const o=D4.filter(([a,c])=>walk(b.x+a,b.y+c)&&!mobAt(b.x+a,b.y+c)),g=o.filter(([a,c])=>Math.abs(b.x+a-m.x)+Math.abs(b.y+c-m.y)<Math.abs(b.x-m.x)+Math.abs(b.y-m.y)),l=g.length?g:o;
- if(++b.tries>24){m.foe=null;b.tg=null}if(l.length){const s=l[Math.random()*l.length|0];step(b,b.x+s[0],b.y+s[1],250)}}
-function hitBot(m,b){const d=Math.max(1,Math.round(m.m.atk*rnd(.7,1.15)-defOf(b)));b.hp-=d;if(m.m.rg>1&&near(m,P)<12&&near(m,b)>1)fx.push({shot:1,x:m.x,y:m.y,x2:b.x,y2:b.y,b:now,d:180,col:'#b8f5e8'});
- if(b.hp<=0){const l=Math.round(b.g*.1);b.g-=l;W.sunk+=l;m.foe=null;b.tg=null;b.dead=now+5000}}
+ const R=REGIONS[b.r];
+ if(near(b,P)>LIVE){drop(b);b.nx=now+rnd(18000,30000);const m=prey(b.r),k=m.atk*2.5-defOf(b)*2;b.hp-=Math.max(4,k*rnd(.4,1.3));if(b.hp<=0){b.hp=1;if(!b.tea&&Math.random()<.25)return die(b)}if(botGain(b,m))levelUp(b);for(let i=0;i<2;i++){const s=any(D4);if(botFree(b.x+s[0],b.y+s[1])){step(b,b.x+s[0],b.y+s[1],300);break}}b.hp=Math.min(mhp(b),b.hp+mhp(b)*.12);return}
+ if(b.cls==3&&now>(b.hc||0)){const t=bots.find(a=>a!=b&&!a.dead&&near(a,b)<=4&&a.hp<mhp(a)*.6);if(t){b.hc=now+4000;return heal(b,t,.25)}}
+ let m=b.tg;if(m&&(m.dead||m.foe!=b||near(m,b)>10))m=b.tg=null;
+ if(!m){let d=8;for(const o of mobs){if(o.dead||o.foe||o.dp||o.m.boss||o==target||o.m.lv>b.lv+3||near(o,P)<4&&!inTown(P.x,P.y))continue;const e=near(o,b);if(e<d){d=e;m=o}}// não disputa criatura a menos de 4 casas da pessoa
+  if(m){b.tg=m;m.foe=b;m.foeT=now;b.tries=0}else{const s=any(D4),x=b.x+s[0],y=b.y+s[1];if(botFree(x,y)&&Math.hypot(x-R.x,y-R.y)<26)step(b,x,y,280);else if(Math.random()<.3)follow(b,'r'+b.r);return}}
+ if(near(m,b)<=cl(b).rg){if(now>b.ac)strike(b,m);return}
+ if(++b.tries>30){drop(b);return}approach(b,m,250)}
+function die(b){const l=Math.round(b.g*.1);b.g-=l;W.sunk+=l;drop(b);b.hp=0;b.dead=now+(inParty(b)?8000:5000)}
+function placeBots(){for(const b of bots){if(b.r==null)b.r=pickRegion(b);b.c=REGIONS[b.r].c;const town=b.id%3==0,p=town?CITIES[b.id%2?b.c:0]:REGIONS[b.r];if(town&&b.id%2==0)b.c=0;let x=p.x,y=p.y;for(let i=0;i<60;i++){const s=any(D4);if(walk(x+s[0],y+s[1])){x+=s[0];y+=s[1]}}
+ Object.assign(b,{x,y,st:town?'town':'hunt',until:now+rnd(3000,town?25000:250000),nx:now+rnd(0,900),ac:0,tg:null,dead:0,say:null});still(b);if(inParty(b))beside(b)}}
 let chatT=0;
-function chat(){const l=bots.filter(b=>!b.dead&&near(b,P)<6&&!(b.sayT>now));if(!l.length)return;const b=l[Math.random()*l.length|0],o=book.filter(o=>o.w==b.id);let t;
- if(o.length){const k=o[Math.random()*o.length|0];t=(k.s=='s'?'Vendo ':'Compro ')+k.q+' '+GOODS[k.g].n+' a '+k.p}
- else if(b.st=='back')t=b.hp<mhp(b)*.4?'Sem chá, voltando!':'Bolsa cheia, indo vender';else if(b.st=='go')t='Indo para '+ZONES[b.z].n;else{const u=nextUp(b,want(b));t='Juntando para '+u.n}
+function chat(){const l=bots.filter(b=>!b.dead&&near(b,P)<6&&!(b.sayT>now));if(!l.length)return;const b=any(l),o=book.filter(o=>o.w==b.id);let t;
+ if(o.length&&Math.random()<.7){const k=any(o);t=(k.s=='s'?'Vendo ':'Compro ')+k.q+' '+GOODS[k.g].n+' a '+k.p}
+ else if(inParty(b))t=b.hp<mhp(b)*.5?'Preciso de cura!':'Junto com você';else if(b.st=='back')t='Voltando para '+CITIES[b.c||0].n;else if(b.st=='go')t='Indo para '+REGIONS[b.r].n;else t='Juntando para '+nextUp(b,want(b)).n;
  b.say=t;b.sayT=now+3500}
 // ---------- Relógio ----------
 let regen=0,saveT=0,sampT=0;
-function tick(dt){now+=dt;for(const e of[P,...mobs,...bots])if(e.t<1)e.t=Math.min(1,e.t+dt/e.dur);
+function tick(dt){now+=dt;for(const e of P.t<1?[P,...mobs]:mobs)if(e.t<1)e.t=Math.min(1,e.t+dt/e.dur);for(const e of bots)if(e.t<1)e.t=Math.min(1,e.t+dt/e.dur);
  fx=fx.filter(f=>now-f.b<f.d);
- if(dead){if(now-dead>2200){dead=0;Object.assign(P,{x:HOME[0],y:HOME[1],hp:mhp(P),mp:mmp(P)});still(P);zone=0;field=flood(P.x,P.y,9);onSave()}}
- else if(!paused){if(target&&(target.dead||near(target,P)>9))target=null;
+ if(dead){if(now-dead>2200){dead=0;[P.x,P.y]=P.home;if(!walk(P.x,P.y))[P.x,P.y]=[0,0];P.hp=mhp(P);P.mp=mmp(P);still(P);place0='';reset();team().forEach(beside);onSave()}}
+ else if(!paused){if(target&&(target.dead||near(target,P)>10))target=null;const rg=cl(P).rg;
   if(P.t>=1){const d=dir();if(d){path=[];chase=false;goal=null;for(const[a,b]of d)if(tryStep(P.x+a,P.y+b))break}
-   else if(target&&chase){if(near(target,P)>1){const r=route(target.x,target.y,true)[0];if(r)tryStep(...r)}}
+   else if(target&&chase){if(near(target,P)>rg){const r=route(target.x,target.y,rg)[0];if(r)tryStep(...r)}}
    else if(path.length){if(tryStep(...path[0]))path.shift();else path=goal?route(goal.x,goal.y):[]}
-   if(goal&&goal.npc&&near(goal.npc,P)<=1){const n=goal.npc;goal=null;path=[];onTalk(n.id)}}
-  if(target&&near(target,P)<=1&&now>(P.ac||0)){P.ac=now+1000;P.f=Math.sign(target.x-P.x)||P.f;fx.push({slash:1,x:target.x,y:target.y,b:now,d:200});hitMob(target)}
-  regen+=dt;if(regen>1000){regen=0;P.mp=Math.min(mmp(P),P.mp+1+P.lv*.3);if(now-hurt>5000||zone==0)P.hp=Math.min(mhp(P),P.hp+Math.ceil(mhp(P)*(zone==0?.08:.02)))}}
+   if(goal&&goal.npc&&near(goal.npc,P)<=1){const n=goal.npc;goal=null;path=[];onTalk(n)}}
+  if(target&&near(target,P)<=rg&&now>(P.ac||0)){P.ac=now+1000;P.f=Math.sign(target.x-P.x)||P.f;if(rg>1)shot(P,target,SHOT[P.cls]);else fx.push({slash:1,x:target.x,y:target.y,b:now,d:200});hitMob(target,P.cls==3&&target.m.dark?1.4:1)}
+  regen+=dt;if(regen>1000){regen=0;const t=inTown(P.x,P.y);P.mp=Math.min(mmp(P),P.mp+1.5+P.lv*.4);if(now-hurt>5000||t)P.hp=Math.min(mhp(P),P.hp+Math.ceil(mhp(P)*(t?.08:.03)))}}
  for(const b of bots)if(now>b.nx&&b.t>=1)botAct(b);
  const safe=dead||paused||inTown(P.x,P.y);
- for(const m of mobs){if(m.dead){if(now-m.dead>(m.k=='polvo'?120000:22000)&&Math.max(Math.abs(m.hx-P.x),Math.abs(m.hy-P.y))>5&&!mobAt(m.hx,m.hy)){Object.assign(m,{dead:0,hp:m.m.hp,x:m.hx,y:m.hy,angry:0,dp:0,foe:null});still(m)}continue}
-  if(m.foe){const b=m.foe;if(b.dead||b.tg!=m){m.foe=null}else{if(near(m,b)<=m.m.rg&&now>m.ac){m.ac=now+1500;m.f=Math.sign(b.x-m.x)||m.f;hitBot(m,b)}continue}}
-  const d=near(m,P),far=Math.hypot(m.x-m.hx,m.y-m.hy)>12,on=!safe&&!far&&(d<=3||m.angry&&now-m.angry<8000&&d<=9);
-  if(on&&d<=m.m.rg){if(now>m.ac&&m.t>=1){m.ac=now+(m.k=='polvo'?1300:1500);m.f=Math.sign(P.x-m.x)||m.f;hitMe(m)}continue}
-  if(m.t<1||now<m.mv)continue;let bs=null;
-  if(on){let v=field.get(m.y*N+m.x)??99;for(const[a,b]of D4){const w=field.get((m.y+b)*N+m.x+a);if(w!==undefined&&w<v&&w>0&&!mobAt(m.x+a,m.y+b)){v=w;bs=[m.x+a,m.y+b]}}m.mv=now+m.m.sp}
+ for(const m of mobs){if(m.dead){if(now-m.dead>(m.m.boss?120000:22000)&&Math.max(Math.abs(m.hx-P.x),Math.abs(m.hy-P.y))>5&&!mobAt(m.hx,m.hy)){Object.assign(m,{dead:0,hp:m.m.hp,x:m.hx,y:m.hy,angry:0,dp:0,foe:null});still(m);occ.set(key(m.x,m.y),m)}continue}
+  if(m.foe){const b=m.foe;if(b.dead||near(m,b)>10||now-m.foeT>9000||paused&&inParty(b))m.foe=null;else{if(near(m,b)<=m.m.rg){if(now>m.ac){m.ac=now+(m.cold>now?2600:1500);m.f=Math.sign(b.x-m.x)||m.f;const d=Math.max(1,Math.round(m.m.atk*rnd(.7,1.15)-defOf(b)));b.hp-=d;if(inParty(b))pop(b,d,'#ff8d80');if(m.m.rg>1&&near(m,b)>1)shot(m,b,'#ff9c6b');if(b.hp<=0){die(b);m.foe=null}}}
+    else if(m.t>=1&&now>m.mv){m.mv=now+m.m.sp*(m.cold>now?2.2:1);approach(m,b,Math.min(420,m.m.sp*.8))}continue}}
+  const d=near(m,P);if(d>26)continue;const far=Math.hypot(m.x-m.hx,m.y-m.hy)>13,on=!safe&&!far&&(d<=3||m.angry&&now-m.angry<8000&&d<=10);
+  if(on&&d<=m.m.rg){if(now>m.ac&&m.t>=1){m.ac=now+(m.cold>now?2600:1500);m.angry=now;m.f=Math.sign(P.x-m.x)||m.f;hitMe(m)}continue}
+  if(m.t<1||now<m.mv)continue;let s=null;
+  if(on){let v=field.get(key(m.x,m.y))??99;for(const[a,b]of D4){const w=field.get(key(m.x+a,m.y+b));if(w<v&&w>0&&!mobAt(m.x+a,m.y+b)){v=w;s=[m.x+a,m.y+b]}}m.mv=now+m.m.sp*(m.cold>now?2.2:1)}
   else{m.mv=now+rnd(900,2800);if(!m.angry||now-m.angry>12000){m.hp=Math.min(m.m.hp,m.hp+m.m.hp*.1);if(m.hp>=m.m.hp)m.dp=0}
-   const o=far?D4.slice().sort((a,b)=>Math.hypot(m.x+a[0]-m.hx,m.y+a[1]-m.hy)-Math.hypot(m.x+b[0]-m.hx,m.y+b[1]-m.hy))[0]:D4[Math.random()*4|0],x=m.x+o[0],y=m.y+o[1];if(far||Math.hypot(x-m.hx,y-m.hy)<4)bs=[x,y]}
-  if(bs&&walk(...bs)&&!mobAt(...bs)&&!(bs[0]==P.x&&bs[1]==P.y)&&!inTown(...bs))step(m,...bs,Math.min(420,m.m.sp*.8))}
+   if(far){approach(m,{x:m.hx,y:m.hy},300);continue}const o=any(D4),x=m.x+o[0],y=m.y+o[1];if(Math.hypot(x-m.hx,y-m.hy)<4)s=[x,y]}
+  if(s&&free(...s)&&!(s[0]==P.x&&s[1]==P.y)&&!inTown(...s))step(m,...s,Math.min(420,m.m.sp*.8))}
  if(now>chatT){chatT=now+2600;chat()}
  sampT+=dt;if(sampT>20000){sampT=0;sample()}
  saveT+=dt;if(saveT>10000){saveT=0;onSave()}}

@@ -21,38 +21,39 @@ function place(who,g,s,q,p,rest=true){const a=acct(who);p=Math.max(1,Math.round(
 function cancel(o){const a=acct(o.w);if(o.s=='s')a.inv[o.g]+=o.q;else a.g+=o.q*o.p;book=book.filter(x=>x!=o)}
 const canUp=(e,k)=>{const u=nextUp(e,k);return e.g>=u.c&&e.inv[u.m]>=u.q};
 function upgrade(e,k){if(!canUp(e,k))return false;const u=nextUp(e,k);e.g-=u.c;e.inv[u.m]-=u.q;e[k]++;W.sunk+=u.c;return true}
-const floorP=g=>Math.max(1,Math.floor(GOODS[g].p*.3));// piso: Bento compra qualquer material
+const floorP=g=>Math.max(1,Math.floor(GOODS[g].p*.3));// piso: a loja compra qualquer material
 function buyTea(e,n){n=Math.min(n,Math.floor(e.g/TEA));if(n<=0)return 0;e.g-=n*TEA;e.tea+=n;W.sunk+=n*TEA;return n}
 const want=b=>b.w<=b.a?'w':'a';
 // Visita do bot à vila: revê preços, melhora equipamento, vende sobra e compra o que falta.
 function town(b){const mine=book.filter(o=>o.w==b.id);
  for(const o of mine){const sold=o.q<o.q0;b.bel[o.g]=clamp(b.bel[o.g]*(o.s=='s'?(sold?1:.93):(sold?1:1.07)),floorP(o.g),GOODS[o.g].p*15);cancel(o)}
- for(let g=0;g<6;g++)if(b.sold[g]){b.bel[g]=clamp(b.bel[g]*1.03,1,GOODS[g].p*15);b.sold[g]=0}
+ for(let g=0;g<GOODS.length;g++)if(b.sold[g]){b.bel[g]=clamp(b.bel[g]*1.03,1,GOODS[g].p*15);b.sold[g]=0}
  while(upgrade(b,want(b)));
  buyTea(b,4-b.tea);const u=nextUp(b,want(b)),miss=u.q-b.inv[u.m];
- for(let g=0;g<6;g++){const spare=b.inv[g]-(g==u.m?u.q:0);if(spare<=0)continue;const p=b.bel[g];
+ for(let g=0;g<GOODS.length;g++){const spare=b.inv[g]-(g==u.m?u.q:0);if(spare<=0)continue;const p=b.bel[g];
   if(p<=floorP(g)+.5){b.inv[g]-=spare;b.g+=spare*floorP(g);W.sunk-=spare*floorP(g)}
   else{place(b.id,g,'s',spare,p);if(!book.some(o=>o.w==b.id&&o.g==g))b.sold[g]=1}}
  if(miss>0){const p=Math.max(1,Math.round(b.bel[u.m])),save=u.c*(b.g>u.c?1:.35),q=Math.min(miss,Math.floor(Math.max(0,b.g-save)/p));
   if(q>0&&place(b.id,u.m,'b',q,p)==q)b.bel[u.m]*=.985}
  while(upgrade(b,want(b)));}
-function sample(){for(let g=0;g<6;g++){const h=W.hist[g];h.push(W.last[g]);if(h.length>60)h.shift()}}
+function sample(){for(let g=0;g<GOODS.length;g++){const h=W.hist[g];h.push(W.last[g]);if(h.length>60)h.shift()}}
 const money=()=>P.g+bots.reduce((s,b)=>s+b.g,0)+book.reduce((s,o)=>s+(o.s=='b'?o.q*o.p:0),0);
 // O ganho de xp do bot se ajusta ao nível da pessoa, para o mundo evoluir junto. am dá a cada bot um ritmo próprio.
 const pace=b=>clamp(1+(P.lv+b.am-b.lv)*.15,.1,2.5);
 function botGain(b,m){b.g+=Math.round(rnd(...m.g));if(Math.random()<m.drop)b.inv[m.m]++;b.xp+=m.xp*pace(b);let up=false;while(b.xp>=need(b.lv)){b.xp-=need(b.lv);b.lv++;b.hp=mhp(b);up=true}return up}
-function newBot(i){const lv=1+Math.floor(Math.random()**1.6*13),t=lv>6?2:lv>3?1:0;
- return{id:i,n:NOMES[i%20]+' '+APELIDOS[i/20|0],lv,xp:0,g:Math.round(rnd(20,60)+lv*18),w:t,a:Math.max(0,t-(i%2)),tea:3,hp:60+15*lv,inv:GOODS.map(()=>0),sold:GOODS.map(()=>0),
-  bel:GOODS.map(g=>+(g.p*rnd(.75,1.3)).toFixed(2)),am:Math.round(rnd(-4,7)),hat:1+i*7%4,sk:i*3%4}}
-// O bot só vai aonde aguenta e prefere o que rende mais: moedas por abate + material a preço de mercado.
+const MIX=[0,1,2,3,0,2,1,0,3,2];// 30% guerreiros, 20% magos, 30% arqueiros, 20% sacerdotes
+function newBot(i){const lv=1+Math.floor(Math.random()**2*24),t=lv>17?3:lv>9?2:lv>4?1:0,cls=MIX[(i+(i/10|0))%10],b={id:i,n:NOMES[i%20]+' '+APELIDOS[i/20|0],cls,lv,xp:0,g:Math.round(rnd(20,60)+lv*18),w:t,a:Math.max(0,t-(i%2)),tea:3,inv:GOODS.map(()=>0),sold:GOODS.map(()=>0),
+  bel:GOODS.map(g=>+(g.p*rnd(.75,1.3)).toFixed(2)),am:Math.round(rnd(-4,9)),hat:i*7%4,sk:i*3%4};b.hp=mhp(b);return b}
+// O bot só vai aonde o nível permite e prefere o que rende mais: moedas por abate + material a preço de mercado.
 // Se falta material para o próximo equipamento e ninguém vende, vai buscar ele mesmo.
-function pickZone(b){const s=atkOf(b)+defOf(b)*1.5,top=s>66?3:s>36?2:1,u=nextUp(b,want(b)),src=Object.values(MOB).find(m=>m.m==u.m).z;
- if(src<=top&&b.inv[u.m]<u.q&&Math.random()<(book.some(o=>o.g==u.m&&o.s=='s')?.2:.6))return src;
- let bz=1,bv=0;for(let z=1;z<=top;z++){const l=Object.values(MOB).filter(m=>m.z==z),v=l.reduce((t,m)=>t+((m.g[0]+m.g[1])/2+m.drop*W.last[m.m]+m.xp*.12)/(6+m.hp/atkOf(b)),0)/l.length*rnd(.5,1.5);if(v>bv){bv=v;bz=z}}return bz}
+const SRC=GOODS.map((g,i)=>REGIONS.map((r,j)=>r.mobs.some(k=>MOB[k].m==i)?j:-1).filter(j=>j>=0));
+function pickRegion(b){const ok=j=>REGIONS[j].lv[0]<=b.lv,u=nextUp(b,want(b)),src=SRC[u.m].filter(ok);
+ if(src.length&&b.inv[u.m]<u.q&&Math.random()<(book.some(o=>o.g==u.m&&o.s=='s')?.2:.6))return any(src);
+ let bz=0,bv=0;REGIONS.forEach((r,j)=>{if(!ok(j))return;const l=Math.min(b.lv,(r.lv[0]+r.lv[1])/2),m=MOB[r.mobs[0]],v=(1+l*.85+.34*W.last[m.m]+(8+4*l+.35*l*l)*.12)/(6+(14+13*l)*m.hp/atkOf(b))*rnd(.5,1.5);if(v>bv){bv=v;bz=j}});return bz}
+const prey=j=>{const r=REGIONS[j];return mk(any(r.mobs),Math.round(rnd(...r.lv)))};
 // Um minuto de mundo com o jogo fechado, sem mapa: mesmas regras, ritmo de caça médio.
-function awayMinute(t){const zs=[0,0,0,0];for(const b of bots){b.az=pickZone(b);zs[b.az]++}
- for(const b of bots){const l=Object.values(MOB).filter(m=>m.z==b.az),k=Math.min(1.8,l.reduce((s,m)=>s+m.q,0)*2/zs[b.az]);
-  for(let i=Math.floor(k+Math.random());i--;)botGain(b,l[Math.random()*l.length|0]);
+function awayMinute(t){for(const b of bots){if((t+b.id)%6==0||b.r==null)b.r=pickRegion(b);
+  for(let i=Math.floor(2+Math.random());i--;)botGain(b,prey(b.r));
   if(Math.random()<.3){if(b.tea)b.tea--;else if(Math.random()<.3){const f=Math.round(b.g*.1);b.g-=f;W.sunk+=f}}
   if((t+b.id)%6==0)town(b)}
  if(t%10==0)sample()}

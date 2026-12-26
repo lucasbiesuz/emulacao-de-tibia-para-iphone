@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8">
-<title>Maré Funda</title>
-<meta name="claude:search" content="Maré Funda é um RPG de ação original em português, visto de cima e jogado em grade, feito para celular. A pessoa explora mangue, salina e recife, caça, sobe de nível e cumpre missões ao lado de 200 bots que caçam, evoluem e negociam num mercado próprio. Visual ilustrado em verde-água, coral e madeira. Outros nomes: RPG de grade, MMORPG simulado com bots, economia de jogadores, action RPG 2D para iPhone.">
+<title>Infinda</title>
+<meta name="claude:search" content="Infinda é um RPG de fantasia original em português, visto de cima e jogado em grade, feito para celular. A pessoa escolhe entre guerreiro, mago, arqueiro e sacerdote, explora um continente com 5 cidades e terras geradas sem fim, monta grupo e negocia com 200 bots. Visual ilustrado e colorido. Outros nomes: RPG de mundo aberto, MMORPG simulado com bots, economia de jogadores, action RPG 2D para iPhone.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0f4a4c">
-<meta name="apple-mobile-web-app-title" content="Maré Funda"><link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1d6f86">
+<meta name="apple-mobile-web-app-title" content="Infinda"><link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="stylesheet" href="css/jogo.css">
 </head><body>
 <canvas id="game" aria-label="Mundo do jogo"></canvas>
@@ -12,10 +12,11 @@
 <div class="bar"><i id="hpb" style="background:var(--hp)"></i><span id="hpt"></span></div>
 <div class="bar"><i id="mpb" style="background:#16858d"></i><span id="mpt"></span></div>
 <div class="bar x"><i id="xpb" style="background:var(--sun)"></i></div></div>
-<div id="side"><canvas id="mini" width="180" height="180" aria-label="Mapa"></canvas><button id="bag">Bolsa</button><button id="mkt">Mercado</button><button id="rank">Ranking</button></div></div>
-<div id="quest"></div><div id="msg" role="status"></div>
+<div id="side"><canvas id="mini" width="180" height="180" aria-label="Mapa"></canvas></div></div>
+<div id="menu"><button id="bag">Bolsa<kbd>B</kbd></button><button id="mapb">Mundo<kbd>M</kbd></button><button id="mkt">Mercado<kbd>T</kbd></button><button id="grp">Grupo<kbd>G</kbd></button></div>
+<div id="quest"></div><div id="team"></div><div id="msg" role="status"></div>
 <div id="joy" aria-label="Direcional"><div id="nub"></div></div>
-<div id="act"><button id="a1">Fisgada<small>8 fôlego</small><u></u></button><button id="a2">Onda<small>nível 3</small><u></u></button><button id="a3">Chá<small id="tea">3</small><u></u></button><button id="a0">Atacar<small>mudar alvo</small><u></u></button></div>
+<div id="act"><button id="a1"><span id="n1"></span><small id="s1"></small><kbd>2</kbd><u></u></button><button id="a2"><span id="n2"></span><small id="s2"></small><kbd>3</kbd><u></u></button><button id="a3">Poção<small id="tea">3</small><kbd>4</kbd><u></u></button><button id="a0">Atacar<small>mudar alvo</small><kbd>1</kbd><u></u></button></div>
 <div id="pan" hidden><div id="box" role="dialog" aria-modal="true"></div></div>
 <script src="js/dados.js"></script>
 <script src="js/mapa.js"></script>
