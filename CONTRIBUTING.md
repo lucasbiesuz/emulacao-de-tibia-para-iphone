@@ -2,7 +2,7 @@
 
 1. Faça um fork e crie um branch com um nome curto.
 2. Rode `node test/simulacao.js`. As 3 partes precisam terminar em "tudo certo".
-3. Teste em celular (390 × 844), tablet (820 × 1180) e computador (1440 × 900) e abra o pull request com uma captura.
+3. Teste em janela pequena (900 × 620) e grande (1920 × 1080) e abra o pull request com uma captura.
 
 Regras do projeto:
 
