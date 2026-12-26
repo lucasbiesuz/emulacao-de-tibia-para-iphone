@@ -1,8 +1,8 @@
 # Infinda
 
-RPG de fantasia original em português, em um mundo que continua depois do mapa. Roda no navegador, em **computador, tablet e celular**, sem instalar nada, e também **offline**. 200 bots caçam, evoluem, negociam e entram no seu grupo.
+RPG de fantasia original em português, em um mundo que continua depois do mapa. Feito para **computador**, com aplicativo para **Mac** que roda inteiro **offline**. A versão para Windows vem depois. 200 bots caçam, evoluem, negociam e entram no seu grupo.
 
-Nome, arte, mapa, criaturas e textos são próprios. É um jogo independente, sem ligação com o Tibia nem com a CipSoft. Não há servidor, conta, anúncio nem compra: tudo roda e fica salvo no navegador.
+Nome, arte, mapa, criaturas e textos são próprios. É um jogo independente, sem ligação com o Tibia nem com a CipSoft. Não há servidor, conta, anúncio nem compra: tudo roda e fica salvo no seu computador.
 
 ## Classes
 
@@ -54,22 +54,28 @@ São 25 de cada, com escolhas, tempo de cidade e falas diferentes: competitivo, 
 
 ## Controles
 
-| Ação | Celular e tablet | Computador |
+| Ação | Teclado | Mouse |
 |---|---|---|
-| Andar | Direcional ou toque no chão | WASD, setas ou clique (segure para seguir) |
-| Atacar, trocar alvo | Atacar ou toque na criatura | 1, espaço ou clique |
-| Habilidades e poção | Botões | 2, 3 e 4 |
-| Bolsa, Mundo, Mercado, Grupo | Botões | B, M, T e G |
+| Andar | WASD ou setas | Clique no chão (segure para seguir) |
+| Atacar, trocar alvo | 1 ou espaço | Clique na criatura |
+| Habilidades e poção | 2, 3 e 4 | Botões |
+| Bolsa, Mundo, Mercado, Grupo | B, M, T e G | Botões |
+| Fechar janela | Esc | Botão da janela |
 
-O progresso fica em cada navegador. Para trocar de aparelho, use *Bolsa → Levar para outro aparelho*.
+## Aplicativo para Mac
 
-## Publicar e instalar
+Precisa do macOS 13 ou mais novo. Para montar, com o [Node.js](https://nodejs.org) 22.12 ou mais novo:
 
-1. *Settings → Pages → Deploy from a branch → main, / (root)*. O jogo passa a abrir pelo endereço do GitHub Pages em qualquer navegador atual.
-2. No iPhone ou iPad: Safari → Compartilhar → "Adicionar à Tela de Início". No Android e no computador: Chrome ou Edge → "Instalar".
-3. Depois de abrir uma vez com internet, funciona offline.
+```
+cd mac
+npm install
+npm run montar            # ou: node montar.js arm64 (Apple Silicon) / node montar.js x64 (Intel)
+open saida
+```
 
-## Rodar no computador
+O aplicativo não tem assinatura paga da Apple. Um arquivo baixado da internet é bloqueado na primeira abertura: vá em *Ajustes do Sistema → Privacidade e Segurança → Abrir Mesmo Assim*. O programa bloqueia qualquer conexão de rede. O progresso fica em `~/Library/Application Support/Infinda`; para trocar de computador, use *Bolsa → Levar para outro computador*.
+
+## Rodar no navegador do computador
 
 Não há etapa de build nem dependências.
 
@@ -98,7 +104,8 @@ node test/colaboradores.js saida 110   # 20 jogadores no navegador, em tempo rea
 | `js/mundo.js` | Combate, classes, grupo, bots e exploração |
 | `js/desenho.js` | Toda a arte, desenhada em canvas |
 | `js/janelas.js` | Bolsa, mundo, mercado, grupo, ranking, loja e missões |
-| `js/principal.js` | Toque, mouse, teclado, salvar e trocar de aparelho |
-| `sw.js` | Funcionamento offline |
+| `js/principal.js` | Mouse, teclado, salvar e trocar de computador |
+| `sw.js` | Funcionamento offline no navegador |
+| `mac/` | Aplicativo para Mac: janela, menus, ícone e montagem |
 
 Quer ajudar? Veja [CONTRIBUTING.md](CONTRIBUTING.md). Licença [MIT](LICENSE); as fontes em `fonts/` usam a SIL Open Font License.

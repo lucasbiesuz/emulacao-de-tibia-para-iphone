@@ -1,0 +1,16 @@
+{
+  "name": "infinda",
+  "productName": "Infinda",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Infinda para Mac, offline",
+  "license": "MIT",
+  "main": "principal.js",
+  "scripts": {
+    "montar": "node montar.js"
+  },
+  "devDependencies": {
+    "@electron/packager": "20.3.1",
+    "electron": "45.8.2"
+  }
+}

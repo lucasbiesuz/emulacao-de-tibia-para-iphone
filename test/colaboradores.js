@@ -7,8 +7,8 @@ fs.mkdirSync(path.join(OUT,'clipes'),{recursive:true});
 const PF=['competitivo','criativo','historia','personagem','dificuldade','explorador','comerciante','social'];
 const NOMES=['Bravo','Lume','Sete','Nanquim','Rocha','Vento','Cobre','Maré','Trovão','Aurora','Prólogo','Fita','Ferro','Rumo','Prata','Brisa','Faísca','Cedro','Neblina','Farol'];
 // 20 jogadores: 8 perfis, 4 classes (5 de cada) e 3 tamanhos de tela
-const JOG=NOMES.map((n,i)=>({i,n,pf:PF[i%8],cls:(i+(i/4|0))%4,tela:['celular','pc','tablet','pc'][i%4]}));
-const TELA={celular:{width:390,height:844},tablet:{width:820,height:1100},pc:{width:1280,height:720}};
+const JOG=NOMES.map((n,i)=>({i,n,pf:PF[i%8],cls:(i+(i/4|0))%4,tela:'pc'}));
+const TELA={pc:{width:1280,height:720}};
 // Mesmas decisões do teste acelerado: o trecho é lido de lá
 const fonte=fs.readFileSync(path.join(__dirname,'jogadores.js'),'utf8'),corte=(a,b)=>fonte.slice(fonte.indexOf(a),fonte.indexOf(b));
 const cerebro=corte('const erros=','let alvoT=0,seg=0').replace(/\\\\/g,'\\');

@@ -2,3 +2,6 @@ node_modules/
 .env*
 .DS_Store
 saida/
+node_modules/
+mac/saida/
+mac/.montagem/

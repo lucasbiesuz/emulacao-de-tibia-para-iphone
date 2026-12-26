@@ -1,7 +1,7 @@
 'use strict';
 // Simulação em tempo real. Perto da pessoa os bots lutam de verdade; longe, andam pelo mapa e caçam por cálculo.
 const fresh=()=>({x:0,y:0,cls:null,lv:1,xp:0,g:20,w:0,a:0,tea:3,hp:75,mp:36,q:0,qn:0,on:false,kills:0,deaths:0,inv:GOODS.map(()=>0),seen:[],ways:[],open:[],party:[],home:[0,0],far:0,pages:[],bosses:[],won:[],hard:false,nm:'',ti:-1,hat:0,sk:0,pd:0,pe:null,bk:{},rl:[],eq:[],ev:0,rest:0});
-let mobs=[],fx=[],target=null,chase=false,path=[],goal=null,field=new Map(),cd=[0,0,0,0],hurt=-9999,joy=null,keys={},place0='',dead=0,paused=false;
+let mobs=[],fx=[],target=null,chase=false,path=[],goal=null,field=new Map(),cd=[0,0,0,0],hurt=-9999,keys={},place0='',dead=0,paused=false;
 let say=()=>{},onTalk=()=>{},onRead=()=>{},onSave=()=>{},sfx=()=>{};
 const still=e=>Object.assign(e,{ox:e.x,oy:e.y,t:1,dur:1,f:e.f||1});
 const near=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y));
@@ -84,9 +84,9 @@ function discover(){const c=cityAt(P.x,P.y),r=regAt(P.x,P.y),n=c>=0?CITIES[c].n:
 function travel(x,y){[P.x,P.y]=walk(x,y+1)?[x,y+1]:[x+1,y];still(P);reset();team().forEach(beside);discover()}
 function chest(x,y){openTile(x,y);P.open=[...opened].slice(-1500);const r=regAt(x,y),l=r.lv[0],g=Math.round(rnd(12,24)*(1+l*.6)),m=MOB[r.mobs[0]].m,n=2+(Math.random()*4|0);P.g+=g;P.inv[m]+=n;sfx('coin');ring({x,y},'#ffd23f',1.5);say(`Baú: ${g} moedas e ${n} ${GOODS[m].n}`,3000)}
 function route(x,y,rg=0){const f=flood(x,y,45),out=[];let cx=P.x,cy=P.y,v=f.get(key(cx,cy));if(v===undefined)return[];while(v>0&&!(rg&&Math.max(Math.abs(cx-x),Math.abs(cy-y))<=rg)){const n=D4.map(([a,b])=>[cx+a,cy+b]).find(([a,b])=>f.get(key(a,b))===v-1);if(!n)break;[cx,cy]=n;v--;out.push(n)}return out}
-function readPage(x,y){const i=pageAt.get(key(x,y)),nw=!P.pages.includes(i);if(nw){sfx('page');P.pages.push(i);const l=regAt(x,y).lv[0];gain(Math.round(need(l)*.1)+20)}path=[];goal=null;joy=null;onRead(i,nw)}
+function readPage(x,y){const i=pageAt.get(key(x,y)),nw=!P.pages.includes(i);if(nw){sfx('page');P.pages.push(i);const l=regAt(x,y).lv[0];gain(Math.round(need(l)*.1)+20)}path=[];goal=null;onRead(i,nw)}
 function tryStep(x,y){if(ob(x,y)=='ruin'){readPage(x,y);return true}if(ob(x,y)=='chest'){chest(x,y);return true}if(!free(x,y))return false;const a=P.x>>4,b=P.y>>4;step(P,x,y,at(x,y)=='road'?140:Math.max(150,200-P.lv*2)*(rel('diabrete')?.88:1));field=flood(x,y,13);if(a!=x>>4||b!=y>>4)populate();discover();return true}
-function dir(){let a=0,b=0;if(joy&&Math.hypot(joy.x,joy.y)>14){a=joy.x;b=joy.y}else{a=(keys.d||0)-(keys.a||0);b=(keys.s||0)-(keys.w||0)}
+function dir(){let a=0,b=0;a=(keys.d||0)-(keys.a||0);b=(keys.s||0)-(keys.w||0);
  if(!a&&!b)return null;const h=[Math.sign(a),0],v=[0,Math.sign(b)];return Math.abs(a)>=Math.abs(b)?(Math.abs(b)>Math.abs(a)*.4?[h,v]:[h]):(Math.abs(a)>Math.abs(b)*.4?[v,h]:[v])}
 // ---------- Missões ----------
 function questOf(i){if(i<QUEST.length){const[k,r,q,t]=QUEST[i],R=REGIONS[r],m=mk(k,R.lv[1]);return{k,q,t,R,g:Math.round(40+m.g[1]*q*.8),f:QUEST[i][4],xp:Math.round(Math.max(m.xp*q*.7,need(R.lv[0])*.2))}}

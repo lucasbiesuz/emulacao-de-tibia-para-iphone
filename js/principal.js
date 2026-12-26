@@ -1,11 +1,9 @@
 'use strict';
 const SAVE='infinda-v1',OLD='mare-funda-v1',MAXAWAY=480;// minutos de mundo simulados, no máximo, ao voltar
 // ---------- Controles ----------
-const J=$('joy'),jm=e=>{const r=J.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,d=Math.hypot(x,y),R=r.width*.31,k=d>R?R/d:1;joy={x:x*k,y:y*k,id:e.pointerId};$('nub').style.transform=`translate(${joy.x}px,${joy.y}px)`};
-J.onpointerdown=e=>{e.preventDefault();J.setPointerCapture(e.pointerId);jm(e)};J.onpointermove=e=>{if(joy&&joy.id==e.pointerId)jm(e)};J.onpointerup=J.onpointercancel=()=>{joy=null;$('nub').style.transform=''};
 for(let i=0;i<4;i++){$('a'+i).onpointerdown=e=>{e.preventDefault();use(i)};$('a'+i).onclick=e=>{if(e.detail==0)use(i)}}
-let hold=null,holdT=0;// segurar o mouse ou o dedo no chão continua andando
-cv.onpointerdown=e=>{if(e.pointerType=='touch')document.body.classList.add('touch');if(dead||paused||e.button>0)return;hold={clientX:e.clientX,clientY:e.clientY,id:e.pointerId};holdT=performance.now()+350;press(e)};
+let hold=null,holdT=0;// segurar o mouse no chão continua andando
+cv.onpointerdown=e=>{if(dead||paused||e.button>0)return;hold={clientX:e.clientX,clientY:e.clientY,id:e.pointerId};holdT=performance.now()+350;press(e)};
 cv.onpointermove=e=>{if(hold&&hold.id==e.pointerId){hold.clientX=e.clientX;hold.clientY=e.clientY}};for(const n of['pointerup','pointercancel','blur'])addEventListener(n,()=>hold=null);
 const spotOf=e=>[Math.floor((e.clientX+ex(P)*T+T/2-VW/2)/T),Math.floor((e.clientY+ey(P)*T+T/2-VH*.46)/T)];
 function press(e){const[x,y]=spotOf(e);
