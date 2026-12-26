@@ -25,6 +25,12 @@ const canUp=(e,k)=>{const u=nextUp(e,k);return e.g>=u.c&&e.inv[u.m]>=u.q};
 function upgrade(e,k){if(!canUp(e,k))return false;const u=nextUp(e,k);e.g-=u.c;e.inv[u.m]-=u.q;e[k]++;W.sunk+=u.c;return true}
 const floorP=g=>Math.max(1,Math.floor(GOODS[g].p*.5));// piso: a loja compra qualquer material
 function buyTea(e,n){n=Math.min(n,Math.floor(e.g/TEA));if(n<=0)return 0;e.g-=n*TEA;e.tea+=n;W.sunk+=n*TEA;return n}
+// ---------- Obras: cada cidade junta o material que mais sobra no mercado ----------
+const workNew=l=>({l,n:0,q:800+l*400,g:GOODS.map((g,i)=>[W.last[i]/g.p*rnd(.9,1.1),i]).sort((a,b)=>a[0]-b[0])[0][1]});
+const works=()=>W.wk??(W.wk=CITIES.map(()=>workNew(0)));
+let onWork=()=>{};
+function give(e,c,n){const w=works()[c];n=Math.min(n,e.inv[w.g],w.q-w.n);if(n<=0)return 0;e.inv[w.g]-=n;w.n+=n;if(w.n>=w.q){works()[c]=workNew(w.l+1);onWork(c,w.l+1)}return n}
+const workSum=()=>works().reduce((s,w)=>s+w.l,0),workGold=()=>1+Math.min(.15,workSum()*.01);
 const want=b=>b.w<=b.a?'w':'a',pf=b=>PERF[b.pf??b.id%8];
 // Visita do bot à vila: revê preços, melhora equipamento, vende sobra e compra o que falta.
 function town(b){const mine=book.filter(o=>o.w==b.id);
@@ -32,6 +38,7 @@ function town(b){const mine=book.filter(o=>o.w==b.id);
  for(let g=0;g<GOODS.length;g++)if(b.sold[g]){b.bel[g]=clamp(b.bel[g]*1.03,1,GOODS[g].p*15);b.sold[g]=0}
  while(upgrade(b,want(b)));
  if(pf(b).n=='Comerciante')for(let g=0;g<GOODS.length;g++){const h=W.hist[g],m=h.reduce((s,v)=>s+v,0)/h.length,o=best(g,'s')[0];if(o&&o.w!=b.id&&o.p<m*.85&&b.g>o.p*20){place(b.id,g,'b',Math.min(12,o.q),o.p,false);b.bel[g]=Math.max(b.bel[g],m)}}// revenda
+ const wc=b.c||0,wk=works()[wc];if(b.g>150+b.lv*20){place(b.id,wk.g,'b',15,GOODS[wk.g].p*1.4,false);if(nextUp(b,want(b)).m!=wk.g)give(b,wc,15)}
  buyTea(b,4-b.tea);const u=nextUp(b,want(b)),miss=u.q-b.inv[u.m];
  for(let g=0;g<GOODS.length;g++){const spare=b.inv[g]-(g==u.m?u.q:0);if(spare<=0)continue;const p=b.bel[g];
   if(p<=floorP(g)+.5){b.inv[g]-=spare;b.g+=spare*floorP(g);W.sunk-=spare*floorP(g)}

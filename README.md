@@ -36,7 +36,17 @@ Quatro estradas cruzam o mar. Depois delas o terreno é gerado conforme você an
 
 Alguém desenha o mundo toda noite, e ele não para de crescer. São 10 capítulos, contados pelos guias das cidades, e 14 **páginas do Cartógrafo** escondidas em ruínas: uma por região e quatro além do mar, cada uma com um guardião próprio. O diário guarda tudo. Depois disso, contratos sem fim levam cada vez mais longe.
 
-Entre um capítulo e outro, os guias fazem **pedidos das cidades**: caçadas sem fim, com um desfecho para cada criatura, pagas em moedas e material. Há 13 títulos para conquistar, aparência e nome editáveis e a **Provação**, um modo mais difícil: criaturas batem 40% mais forte, experiência e moedas rendem 30% a mais, e cair custa 20% das moedas e, no máximo uma vez a cada 10 minutos, 5% do nível.
+Entre um capítulo e outro, os guias fazem **pedidos das cidades**: caçadas sem fim, com um desfecho para cada criatura, pagas em moedas e material. As melhorias mais recentes:
+
+- **Manchas de tinta:** a cada 14 a 22 minutos uma mancha se abre numa região do seu nível. São três ondas, a última com O Borrão, e os bots correm para ajudar.
+- **Campeões:** 4% das criaturas nascem velozes, de pedra ou sedentas, com recompensa maior.
+- **Bestiário e relíquias:** três marcos de vitórias por criatura e 15 relíquias raras, duas em uso por vez.
+- **Obras das cidades:** bots e pessoa doam o material que sobra no mercado; cada obra pronta dá 1% mais moedas, até 15%.
+- **Descanso:** o tempo com o jogo fechado rende experiência extra nas vitórias seguintes.
+- **Jogar só:** 25% menos dano sem grupo, e estradas onde nenhuma criatura ataca primeiro.
+- **Som** gerado na hora, que se desliga na bolsa.
+
+Há 16 títulos para conquistar, aparência e nome editáveis e a **Provação**, um modo mais difícil: criaturas batem 40% mais forte, experiência e moedas rendem 30% a mais, e cair custa 20% das moedas e, no máximo uma vez a cada 10 minutos, 5% do nível.
 
 ## Perfis dos bots
 
@@ -67,6 +77,7 @@ Não há etapa de build nem dependências.
 python3 -m http.server 8000    # abra http://localhost:8000
 node test/simulacao.js         # testa mapa, classes e economia em paralelo
 node test/jogadores.js 24      # 8 perfis jogam 24 h simuladas cada (cerca de 20 min em 4 núcleos)
+node test/colaboradores.js saida 110   # 20 jogadores no navegador, em tempo real, gravando clipes (precisa do Playwright)
 ```
 
 ## Como a economia funciona

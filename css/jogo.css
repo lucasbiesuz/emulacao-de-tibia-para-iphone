@@ -19,7 +19,7 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 #side{display:grid;gap:8px;justify-items:end;margin-left:auto}
 #mini{width:92px;height:92px;border-radius:14px;border:4px solid var(--wine);background:#0c3b3e;box-shadow:0 4px 0 #1d0913}
 #menu button{background:var(--sun);color:#3a1526;min-width:92px;height:44px;border-radius:12px;font:400 20px "Londrina Solid",Impact,sans-serif;box-shadow:0 4px 0 #b8860b}
-#quest{position:absolute;top:calc(120px + var(--t));left:calc(12px + var(--l));max-width:min(230px,56vw);background:var(--wine);border-radius:10px;padding:4px 10px;font-weight:800;font-size:14px;pointer-events:none}
+#quest{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:absolute;top:calc(120px + var(--t));left:calc(12px + var(--l));max-width:min(230px,56vw);background:var(--wine);border-radius:10px;padding:4px 10px;font-weight:800;font-size:14px;pointer-events:none}
 #msg{position:absolute;left:50%;translate:-50%;width:max-content;max-width:calc(100% - 32px);bottom:calc(222px + var(--b));text-align:center;background:var(--wine);border-radius:12px;padding:7px 14px 8px;font:400 21px/1.15 "Londrina Solid",Impact,sans-serif;pointer-events:none;transition:opacity .4s;text-wrap:balance}
 #joy{position:absolute;left:calc(18px + var(--l));bottom:calc(30px + var(--b));width:148px;height:148px;border-radius:50%;background:#3a1526b8;border:4px solid #fff0dc55;touch-action:none}
 #nub{position:absolute;left:39px;top:39px;width:62px;height:62px;border-radius:50%;background:var(--cream);box-shadow:inset 0 -8px 0 #d9b99a;pointer-events:none}
@@ -32,7 +32,7 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 #pan{position:absolute;inset:0;background:#0b2f31cc;display:grid;place-items:end center;padding:calc(16px + var(--t)) 12px calc(14px + var(--b))}#pan[hidden]{display:none}
 #box{width:100%;max-width:480px;max-height:100%;overflow:auto;background:var(--wine);border-radius:22px;padding:20px 18px;box-shadow:0 6px 0 #1d0913}
 #box h2{font-size:34px}#box p{margin:8px 0 12px}
-.row{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:2px solid var(--wine2)}.row div{flex:1}.row b{display:block}.row small{font-size:14px;color:#ffd9b8}
+.row{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:2px solid var(--wine2)}.row div{flex:1}.row b{display:block}.row small{display:block;font-size:14px;color:#ffd9b8}
 .btn{background:var(--sun);color:#3a1526;border-radius:12px;min-height:46px;padding:0 16px;font:400 19px "Londrina Solid",Impact,sans-serif;box-shadow:0 4px 0 #b8860b}.btn:disabled{background:#8d6a72;box-shadow:none;color:#2a0f1b}
 .wide{width:100%;margin-top:12px}.ghost{background:var(--wine2);color:var(--cream);box-shadow:0 4px 0 #1d0913}
 .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.nums div{background:var(--wine2);border-radius:12px;padding:8px 10px;font-size:14px}.nums b{display:block;font:400 26px/1 "Londrina Solid",Impact,sans-serif}
@@ -55,11 +55,12 @@ kbd{display:none;font:800 13px/1 "Nunito Sans",sans-serif;opacity:.75}
 .tale{font:400 21px/1.35 "Londrina Solid",Impact,sans-serif;background:var(--cream);color:#3a1526;border-radius:14px;padding:14px 16px}
 #lk{display:block;width:132px;height:120px;margin:0 auto}input{width:100%;height:46px;background:#260c19;color:var(--cream);border:2px solid var(--wine2);border-radius:12px;padding:0 12px;font:500 16px "Nunito Sans",sans-serif;margin:6px 0 14px;-webkit-user-select:text;user-select:text}
 .sw{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 14px}.sw button{width:46px;height:46px;border-radius:50%;border:4px solid transparent}.sw .on{border-color:var(--cream);box-shadow:0 0 0 2px #1d0913}
+#ev{position:absolute;top:calc(252px + var(--t));left:calc(12px + var(--l));max-width:calc(100% - 24px);background:#2c2f5e;color:#dfe6ff;border-radius:10px;padding:4px 10px;font-weight:800;font-size:14px;pointer-events:none}#ev:empty{display:none}
 /* Celular deitado */
-@media(max-height:560px){#st{max-width:270px}#menu{top:calc(10px + var(--t));left:calc(294px + var(--l));right:calc(116px + var(--r))}#quest{top:calc(116px + var(--t));max-width:270px}#team{top:calc(62px + var(--t));left:calc(294px + var(--l))}}
+@media(max-height:560px){#st{max-width:270px}#menu{top:calc(10px + var(--t));left:calc(294px + var(--l));right:calc(116px + var(--r))}#quest{top:calc(116px + var(--t));max-width:350px}#team{top:calc(62px + var(--t));left:calc(294px + var(--l))}#ev{top:calc(148px + var(--t));max-width:270px}}
 /* Tablet e computador */
-@media(min-width:760px) and (min-height:561px){#st{flex:none;width:340px}#mini{width:168px;height:168px}#menu{left:auto;right:calc(12px + var(--r));top:calc(192px + var(--t));width:168px;grid-template-columns:1fr}#quest{top:calc(122px + var(--t));max-width:340px;font-size:15px}#team{top:calc(158px + var(--t));flex-direction:column}#team div{width:180px}
- #joy{width:180px;height:180px;left:calc(32px + var(--l));bottom:calc(40px + var(--b))}#nub{left:52px;top:52px;width:68px;height:68px}#act{grid-template-columns:92px 92px;right:calc(28px + var(--r));bottom:calc(36px + var(--b))}#act button{height:92px;font-size:21px}#msg{bottom:calc(84px + var(--b));font-size:24px}
+@media(min-width:760px) and (min-height:561px){#st{flex:none;width:340px}#mini{width:168px;height:168px}#menu{left:auto;right:calc(12px + var(--r));top:calc(192px + var(--t));width:168px;grid-template-columns:1fr}#quest{top:calc(122px + var(--t));max-width:460px;font-size:15px}#team{top:calc(158px + var(--t));flex-direction:column}#ev{top:calc(16px + var(--t));left:calc(364px + var(--l));font-size:15px}#team div{width:180px}
+ #joy{width:180px;height:180px;left:calc(32px + var(--l));bottom:calc(40px + var(--b))}#nub{left:52px;top:52px;width:68px;height:68px}#act{grid-template-columns:92px 92px;right:calc(28px + var(--r));bottom:calc(36px + var(--b))}#act button{height:92px;font-size:21px}#msg{bottom:calc(140px + var(--b));font-size:24px}
  #pan{place-items:center}#box{max-width:560px}#box:has(#wm){max-width:640px}}
 /* Mouse e teclado: sem direcional na tela, com as teclas à mostra */
 @media(hover:hover) and (pointer:fine){body:not(.touch) #joy{display:none}body:not(.touch) kbd{display:inline-block}body:not(.touch) #menu kbd{margin-left:7px}body:not(.touch) #act kbd{position:absolute;right:8px;top:7px}

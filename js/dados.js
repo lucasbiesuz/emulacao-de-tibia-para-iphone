@@ -116,7 +116,7 @@ const PAGES=[
 const TITLES=[
  ['Andarilho','Descubra 8 lugares',p=>[p.seen.length,8]],['Viajante do Fim','Chegue a 400 casas do centro',p=>[p.far,400]],['Sem Fronteiras','Descubra 40 lugares',p=>[p.seen.length,40]],
  ['Leitor','Encontre 5 páginas',p=>[p.pages.length,5]],['Herdeiro da Pena','Encontre as 14 páginas',p=>[p.pages.length,14]],['Voz das Cidades','Termine as 10 missões principais',p=>[Math.min(p.q,10),10]],['Contratado','Termine 30 missões',p=>[p.q,30]],
- ['Caça-Guardiões','Vença 5 guardiões diferentes',p=>[p.bosses.length,5]],['Quebra-Vigias','Vença os 14 guardiões',p=>[p.bosses.length,14]],['Implacável','Vença 1.000 criaturas',p=>[p.kills,1000]],['Provado','Chegue ao nível 15 na Provação',p=>[p.hard?p.lv:0,15]],['Mestre de Ofício','Reforce arma e roupa além do quinto nível',p=>[Math.min(p.w,p.a),5]],['Amigo das Cidades','Atenda 20 pedidos das cidades',p=>[p.pd,20]]];
+ ['Caça-Guardiões','Vença 5 guardiões diferentes',p=>[p.bosses.length,5]],['Quebra-Vigias','Vença os 14 guardiões',p=>[p.bosses.length,14]],['Implacável','Vença 1.000 criaturas',p=>[p.kills,1000]],['Provado','Chegue ao nível 15 na Provação',p=>[p.hard?p.lv:0,15]],['Mestre de Ofício','Reforce arma e roupa além do quinto nível',p=>[Math.min(p.w,p.a),5]],['Amigo das Cidades','Atenda 20 pedidos das cidades',p=>[p.pd,20]],['Colecionador','Encontre 5 relíquias',p=>[p.rl.length,5]],['Apagador','Feche 10 manchas de tinta',p=>[p.ev,10]],['Naturalista','Complete o bestiário de 5 criaturas',()=>[Object.keys(MOB).filter(k=>bst(k)==3).length,5]]];
 // ---------- Perfis de jogador: 25 bots de cada ----------
 // caca: como escolhe a região; fica: duração da caçada; vila: tempo na cidade
 const PERF=[
@@ -133,11 +133,24 @@ const APELIDOS=['da Serra','Andarilho','Corvo','da Barra','Cinza','Brisa','Trov�
 // ---------- Fórmulas ----------
 // Evolução lenta: cada nível pede bem mais que o anterior (nível 10 em horas, nível 30 em dias).
 const need=l=>Math.round(55*l**2.9),cl=e=>CLS[e.cls||0];
-const mhp=e=>Math.round((60+15*e.lv)*cl(e).hp),mmp=e=>30+6*e.lv;
+// ---------- Relíquias: uma por criatura, raras; duas em uso por vez ----------
+const RELIC={
+ lobo:['Presa do Primeiro Lobo','6% de chance de golpe dobrado'],goblin:['Bolso sem Fundo','15% mais moedas das criaturas'],serpente:['Anel de Escamas','Devolve 25% do dano recebido'],
+ orc:['Tambor Rachado','6% mais ataque'],xama:['Fita de Chuva','Mana volta 50% mais rápido'],elfo:['Primeira Medida','Habilidades ferem 10% mais'],
+ esqueleto:['Corrente do Agrimensor','8% mais defesa'],espectro:['Véu Sussurrante','7% de chance de escapar de um golpe'],escorpiao:['Ferrão do Rei','20% mais dano em criaturas quase vencidas'],
+ mumia:['Faixa sem Fim','Vida volta duas vezes mais rápido fora de combate'],alvo:['Coração de Neve','15% de chance de congelar quem te fere'],gigante:['Pedra de Desculpas','8% mais vida'],
+ dragao:['Estrela que Faltava','10% de chance de golpe dobrado'],diabrete:['Placa Trocada','Anda 12% mais rápido'],demonio:['Tinta Fresca','Recupera 3% do dano causado']};
+const rel=k=>P.eq.includes(k);
+// ---------- Bestiário: marcos de vitórias por criatura, cada um dá 4% de dano contra ela ----------
+const BEST=[100,500,2000],bst=k=>BEST.filter(n=>(P.bk[k]||0)>=n).length;
+// ---------- Campeões: 4% das criaturas nascem com um traço especial ----------
+const CHAMP=[{n:'veloz',c:'#4fd0d8',sp:.55,hp:2},{n:'de pedra',c:'#b9b2a4',def:2.5,hp:3},{n:'sedento',c:'#ff5a4d',hp:2.4,vamp:.5}];
+function champ(m){const t=CHAMP[Math.random()*3|0];return{...m,n:m.n+' '+t.n,ch:t,hp:Math.round(m.hp*t.hp),atk:m.atk*1.15,def:m.def*(t.def||1),sp:m.sp*(t.sp||1),xp:m.xp*4,g:m.g.map(v=>v*4),drop:1}}
+const mhp=e=>Math.round((60+15*e.lv)*cl(e).hp*(e===P&&rel('gigante')?1.08:1)),mmp=e=>30+6*e.lv;
 // Depois do quinto nível, cada reforço soma +3 de ataque ou +2 de defesa, sem limite.
 const gearVal=(k,t)=>t<5?GEAR[k][t][0]:GEAR[k][4][0]+(t-4)*(k=='w'?3:2);
 const gearName=(e,k,t=e[k])=>{const l=k=='w'?WNAME[e.cls||0]:ANAME;return t<5?l[t]:l[4]+' +'+(t-4)};
-const atkOf=e=>(gearVal('w',e.w)+2*e.lv)*cl(e).atk,defOf=e=>(gearVal('a',e.a)+e.lv*.5)*cl(e).def*(e.buff>now?2:1);
+const atkOf=e=>(gearVal('w',e.w)+2*e.lv)*cl(e).atk*(e===P&&rel('orc')?1.06:1),defOf=e=>(gearVal('a',e.a)+e.lv*.5)*cl(e).def*(e.buff>now?2:1)*(e===P&&rel('esqueleto')?1.08:1);
 function nextUp(e,k){const t=e[k]+1,n=gearName(e,k,t),v=gearVal(k,t);if(t<5){const[,c,m,q]=GEAR[k][t];return{n,v,c,m,q}}
  const r=t-4;return{n,v,c:Math.round(6000*1.2**r),m:(r*2+(k=='w'?1:0)+(e.id||0))%GOODS.length,q:70+r*12}}
 const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),any=l=>l[Math.random()*l.length|0];

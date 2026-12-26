@@ -31,6 +31,10 @@ placeBots();reset();let kills=0;const f0=botGain;botGain=(b,m)=>{kills++;return 
 log('abates por bot por minuto:',(kills/2000).toFixed(2),'| custo por tick:',((Date.now()-a)/12000).toFixed(3),'ms | criaturas ativas',mobs.length);
 P.lv=30;paused=true;for(let j=0;j<36000;j++)tick(200);const idos={};botGain=(b,m)=>{idos[b.id]=1;return f0(b,m)};for(let j=0;j<18000;j++)tick(200);const ocioso=NBOTS-Object.keys(idos).length;log('após 2 h, bots sem caçar por 1 h:',ocioso);assert(ocioso<25,'bots parados');
 {const S=P;P={...fresh(),cls:0};for(let i=0;i<400;i++){P.lv=1+i%60;const a=askOf(i),p=askPay(a);assert(ASKS[a.k]&&REGIONS[a.r].lv[0]<=P.lv+1&&a.q>=40&&a.q<=70&&p.g>0&&p.xp>0&&p.n>0,'pedido inválido')}P.lv=5;askTake();assert(!askDone());P.pe.n=P.pe.q;assert(track().done);const g=P.g;askEnd();assert(P.pd==1&&!P.pe&&P.g>g);P=S}
+// Mancha de tinta, bestiário, relíquias, obras e descanso
+{const S=P;P={...fresh(),cls:0,lv:12};P.hp=mhp(P);paused=false;inkStart();assert(ev&&REGIONS[ev.r].lv[0]<=13);P.x=ev.x;P.y=ev.y;still(P);reset();for(let w=0;w<3;w++){inkTick();const l=inks();assert(l.length==WAVE[w],'onda '+w+': '+l.length);assert(l.every(m=>walk(m.x,m.y)&&mobAt(m.x,m.y)==m));if(w==1){reset();assert(ev.left==WAVE[1]);inkTick()}for(const m of inks())hitMob(m,1e6)}
+ assert(!ev&&P.ev==1&&!inks().length,'mancha não fechou');P.bk.orc=500;assert(bst('orc')==2);const h=mhp(P);relic('gigante');assert(rel('gigante')&&mhp(P)>h);relic('orc');relic('elfo');assert(P.eq.length==2&&P.rl.length==3);
+ const w=works()[0],l=w.l;P.inv[w.g]=w.q+5;const n=give(P,0,1e9);assert(works()[0].l==l+1&&P.inv[w.g]>=5&&n>0);rested(9999);assert(Math.abs(P.rest-need(P.lv)*.2)<1);const r=P.rest;hitMob(mobs.find(m=>!m.dead),1e6);assert(P.rest<r);P=S;evT=0;paused=true;reset()}
 P.lv=4;P.home=[96,31];assert.deepEqual([...wakeAt()],[4,1]);P.lv=20;assert.equal(wakeAt()[0],96);
 for(const lv of[5,15,25,35]){P.lv=lv;const n0=W.trades,t=Date.now();for(let i=0;i<480;i++)awayMinute(i);ok();row('+8 h, nv '+lv);assert(W.trades-n0>1000,'mercado parou')}}
 `,{part:process.argv[2],log:console.log,assert,Date,Math,console});
